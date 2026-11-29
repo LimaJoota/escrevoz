@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Tastenkürzel durch Secure Input blockiert",
     "language": "Sprache",
     "autoLanguage": "Automatisch",
-    "otherLanguages": "Weitere Sprachen"
+    "otherLanguages": "Weitere Sprachen",
+    "recentShots": "Letzte Bildschirmfotos"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditionell (Taiwan)",
           "traditionalHk": "Traditionell (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Bildschirmfoto-Leiste",
+        "description": "Zeigt jedes neue Bildschirmfoto oder kopierte Bild oben am Bildschirm. Klicke, um es erneut zu kopieren, oder ziehe es in eine App."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "So behebst du das",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "shelf": {
+    "copyHint": "Klicken zum Kopieren, in eine App ziehen",
+    "copied": "Kopiert",
+    "close": "Schließen"
   }
 }

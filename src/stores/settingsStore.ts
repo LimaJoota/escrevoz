@@ -177,6 +177,8 @@ const settingUpdaters: {
     commands.changeAppendTrailingSpaceSetting(value as boolean),
   clipboard_history: (value) =>
     commands.changeClipboardHistorySetting(value as boolean),
+  screenshot_shelf: (value) =>
+    commands.changeScreenshotShelfSetting(value as boolean),
   log_level: (value) => commands.setLogLevel(value as any),
   app_language: (value) => commands.changeAppLanguageSetting(value as string),
   theme: (value) => commands.changeThemeSetting(value as string),

@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Sneltoetsen geblokkeerd door Secure Input",
     "language": "Taal",
     "autoLanguage": "Automatisch",
-    "otherLanguages": "Andere talen"
+    "otherLanguages": "Andere talen",
+    "recentShots": "Recente Schermafbeeldingen"
   },
   "sidebar": {
     "general": "Algemeen",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditioneel (Taiwan)",
           "traditionalHk": "Traditioneel (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Schermafbeeldingenbalk",
+        "description": "Toont elke nieuwe schermafbeelding of gekopieerde afbeelding bovenaan het scherm. Klik om opnieuw te kopiëren of sleep naar een app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Hoe je dit oplost",
     "recorderBlocked": "Sneltoetsen kunnen nu niet worden opgenomen — Secure Input van macOS blokkeert toetsgebeurtenissen. Los eerst de Secure Input-waarschuwing op.",
     "dismiss": "Sluiten"
+  },
+  "shelf": {
+    "copyHint": "Klik om te kopiëren, sleep naar een app",
+    "copied": "Gekopieerd",
+    "close": "Sluiten"
   }
 }

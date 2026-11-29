@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Secure Input으로 단축키가 차단됨",
     "language": "언어",
     "autoLanguage": "자동",
-    "otherLanguages": "기타 언어"
+    "otherLanguages": "기타 언어",
+    "recentShots": "최근 스크린샷"
   },
   "sidebar": {
     "general": "일반",
@@ -664,6 +665,10 @@
           "traditionalTw": "번체 (대만)",
           "traditionalHk": "번체 (홍콩)"
         }
+      },
+      "screenshotShelf": {
+        "label": "스크린샷 막대",
+        "description": "새 스크린샷이나 복사한 이미지를 화면 위쪽에 보여 줍니다. 클릭하면 다시 복사되고, 앱으로 드래그할 수 있습니다."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "해결 방법",
     "recorderBlocked": "지금은 단축키를 등록할 수 없습니다. macOS Secure Input이 키 이벤트를 차단하고 있습니다. Secure Input 경고를 먼저 해결하세요.",
     "dismiss": "닫기"
+  },
+  "shelf": {
+    "copyHint": "클릭하여 복사, 앱으로 드래그",
+    "copied": "복사됨",
+    "close": "닫기"
   }
 }

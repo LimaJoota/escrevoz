@@ -877,6 +877,13 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         .iter()
         .position(|item| item.id() == "copy_last_transcript")
         .unwrap_or(0);
+    #[cfg(target_os = "macos")]
+    {
+        let shelf_i =
+            MenuItem::with_id(app, "show_shelf", &strings.recent_shots, true, None::<&str>)?;
+        position += 1;
+        menu.insert(&shelf_i, position)?;
+    }
     for (header, items) in [
         (&recent_header, &recent_items),
         (&copied_header, &copied_items),

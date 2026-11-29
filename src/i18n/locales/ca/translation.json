@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Dreceres blocades per l'entrada segura",
     "language": "Llengua",
     "autoLanguage": "Automàtica",
-    "otherLanguages": "Altres llengües"
+    "otherLanguages": "Altres llengües",
+    "recentShots": "Captures Recents"
   },
   "sidebar": {
     "general": "General",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradicional (Taiwan)",
           "traditionalHk": "Tradicional (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Barra de Captures",
+        "description": "Mostra cada captura de pantalla o imatge copiada a la part superior. Fes-hi clic per tornar-la a copiar o arrossega-la a una app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Com es resol",
     "recorderBlocked": "Ara no se'n poden enregistrar dreceres: l'entrada segura del macOS bloca els esdeveniments de tecla. Resol primer l'avís d'entrada segura.",
     "dismiss": "Descarta"
+  },
+  "shelf": {
+    "copyHint": "Fes clic per copiar, arrossega a una app",
+    "copied": "Copiat",
+    "close": "Tanca"
   }
 }

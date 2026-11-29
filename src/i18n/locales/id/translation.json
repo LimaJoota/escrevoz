@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Pintasan diblokir oleh Secure Input",
     "language": "Bahasa",
     "autoLanguage": "Otomatis",
-    "otherLanguages": "Bahasa Lain"
+    "otherLanguages": "Bahasa Lain",
+    "recentShots": "Tangkapan Layar Terbaru"
   },
   "sidebar": {
     "general": "Umum",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradisional (Taiwan)",
           "traditionalHk": "Tradisional (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Strip Tangkapan Layar",
+        "description": "Menampilkan setiap tangkapan layar atau gambar yang disalin di bagian atas layar. Klik untuk menyalin lagi, atau seret ke aplikasi."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Cara memperbaiki",
     "recorderBlocked": "Pintasan tidak dapat direkam saat ini — macOS Secure Input memblokir peristiwa tombol. Selesaikan peringatan Secure Input terlebih dahulu.",
     "dismiss": "Tutup"
+  },
+  "shelf": {
+    "copyHint": "Klik untuk menyalin, seret ke aplikasi",
+    "copied": "Disalin",
+    "close": "Tutup"
   }
 }

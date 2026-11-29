@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ الاختصارات محجوبة بواسطة Secure Input",
     "language": "اللغة",
     "autoLanguage": "تلقائي",
-    "otherLanguages": "لغات أخرى"
+    "otherLanguages": "لغات أخرى",
+    "recentShots": "لقطات الشاشة الأخيرة"
   },
   "sidebar": {
     "general": "عام",
@@ -664,6 +665,10 @@
           "traditionalTw": "تقليدية (تايوان)",
           "traditionalHk": "تقليدية (هونغ كونغ)"
         }
+      },
+      "screenshotShelf": {
+        "label": "شريط لقطات الشاشة",
+        "description": "يعرض كل لقطة شاشة أو صورة منسوخة جديدة أعلى الشاشة. انقر لنسخها مرة أخرى أو اسحبها إلى تطبيق."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "كيفية الإصلاح",
     "recorderBlocked": "لا يمكن تسجيل الاختصارات الآن — يحجب Secure Input في macOS أحداث المفاتيح. عالج تحذير Secure Input أولاً.",
     "dismiss": "تجاهل"
+  },
+  "shelf": {
+    "copyHint": "انقر للنسخ، واسحب إلى تطبيق",
+    "copied": "تم النسخ",
+    "close": "إغلاق"
   }
 }

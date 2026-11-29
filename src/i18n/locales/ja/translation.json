@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Secure Input でショートカットがブロック中",
     "language": "言語",
     "autoLanguage": "自動",
-    "otherLanguages": "その他の言語"
+    "otherLanguages": "その他の言語",
+    "recentShots": "最近のスクリーンショット"
   },
   "sidebar": {
     "general": "一般",
@@ -664,6 +665,10 @@
           "traditionalTw": "繁体字 (台湾)",
           "traditionalHk": "繁体字 (香港)"
         }
+      },
+      "screenshotShelf": {
+        "label": "スクリーンショットバー",
+        "description": "新しいスクリーンショットやコピーした画像を画面上部に表示します。クリックで再コピー、アプリへドラッグもできます。"
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "解決方法",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "shelf": {
+    "copyHint": "クリックでコピー、アプリにドラッグ",
+    "copied": "コピーしました",
+    "close": "閉じる"
   }
 }

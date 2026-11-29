@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ 快捷鍵被 Secure Input 阻擋",
     "language": "語言",
     "autoLanguage": "自動",
-    "otherLanguages": "其他語言"
+    "otherLanguages": "其他語言",
+    "recentShots": "最近的截圖"
   },
   "sidebar": {
     "general": "一般",
@@ -664,6 +665,10 @@
           "traditionalTw": "繁體（臺灣）",
           "traditionalHk": "繁體（香港）"
         }
+      },
+      "screenshotShelf": {
+        "label": "截圖列",
+        "description": "在螢幕頂部顯示每張新截圖或拷貝的影像。點一下即可再次拷貝，也可拖到 App 中。"
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "如何解決",
     "recorderBlocked": "目前無法錄製快捷鍵——macOS 的 Secure Input 正在阻擋按鍵事件。請先解決 Secure Input 警告。",
     "dismiss": "關閉"
+  },
+  "shelf": {
+    "copyHint": "點一下即可拷貝，拖到 App 中",
+    "copied": "已拷貝",
+    "close": "關閉"
   }
 }

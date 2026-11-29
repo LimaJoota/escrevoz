@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Zkratky blokuje Secure Input",
     "language": "Jazyk",
     "autoLanguage": "Automaticky",
-    "otherLanguages": "Další jazyky"
+    "otherLanguages": "Další jazyky",
+    "recentShots": "Nedávné Snímky Obrazovky"
   },
   "sidebar": {
     "general": "Obecné",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradiční (Tchaj-wan)",
           "traditionalHk": "Tradiční (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Lišta Snímků Obrazovky",
+        "description": "Zobrazí každý nový snímek obrazovky nebo zkopírovaný obrázek nahoře na obrazovce. Klepnutím ho znovu zkopírujete, nebo ho přetáhněte do aplikace."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Jak to vyřešit",
     "recorderBlocked": "Zkratky teď nelze nahrát — Secure Input v macOS blokuje události kláves. Nejprve vyřešte upozornění na Secure Input.",
     "dismiss": "Zavřít"
+  },
+  "shelf": {
+    "copyHint": "Klepnutím zkopírujte, přetáhněte do aplikace",
+    "copied": "Zkopírováno",
+    "close": "Zavřít"
   }
 }

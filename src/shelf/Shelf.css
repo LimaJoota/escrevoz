@@ -1,0 +1,74 @@
+/* Sizes match TILE, PAD and HEIGHT in src-tauri/src/shelf.rs. Light only. */
+.shelf {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  gap: 12px;
+  height: 104px;
+  margin: 2px;
+  padding: 10px;
+  overflow-x: auto;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 14px;
+  background: rgb(250 250 249 / 0.94);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.shelf-tile {
+  position: relative;
+  flex: 0 0 100px;
+  height: 82px;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.shelf-tile:hover,
+.shelf-tile:focus-visible {
+  outline: 2px solid #1c1917;
+  outline-offset: -2px;
+}
+
+.shelf-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf-copied {
+  position: absolute;
+  inset: auto 4px 4px;
+  padding: 2px 0;
+  border-radius: 5px;
+  background: #1c1917;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.shelf-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.shelf-close svg {
+  width: 8px;
+  height: 8px;
+  stroke: #44403c;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}

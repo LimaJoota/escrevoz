@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Phím tắt bị Secure Input chặn",
     "language": "Ngôn ngữ",
     "autoLanguage": "Tự động",
-    "otherLanguages": "Ngôn ngữ khác"
+    "otherLanguages": "Ngôn ngữ khác",
+    "recentShots": "Ảnh Chụp Màn Hình Gần Đây"
   },
   "sidebar": {
     "general": "Chung",
@@ -664,6 +665,10 @@
           "traditionalTw": "Phồn thể (Đài Loan)",
           "traditionalHk": "Phồn thể (Hồng Kông)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Dải Ảnh Chụp Màn Hình",
+        "description": "Hiện mỗi ảnh chụp màn hình hoặc ảnh vừa sao chép ở đầu màn hình. Bấm để sao chép lại hoặc kéo vào ứng dụng."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Cách khắc phục",
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
+  },
+  "shelf": {
+    "copyHint": "Bấm để sao chép, kéo vào ứng dụng",
+    "copied": "Đã sao chép",
+    "close": "Đóng"
   }
 }

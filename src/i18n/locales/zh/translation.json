@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ 快捷键被 Secure Input 阻止",
     "language": "语言",
     "autoLanguage": "自动",
-    "otherLanguages": "其他语言"
+    "otherLanguages": "其他语言",
+    "recentShots": "最近的截图"
   },
   "sidebar": {
     "general": "通用",
@@ -664,6 +665,10 @@
           "traditionalTw": "繁体（台湾）",
           "traditionalHk": "繁体（香港）"
         }
+      },
+      "screenshotShelf": {
+        "label": "截图栏",
+        "description": "在屏幕顶部显示每张新截图或复制的图片。点击即可再次复制，也可拖到应用中。"
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "如何解决",
     "recorderBlocked": "当前无法录制快捷键——macOS 的 Secure Input 正在阻止按键事件。请先解决 Secure Input 警告。",
     "dismiss": "关闭"
+  },
+  "shelf": {
+    "copyHint": "点击复制，拖到应用中",
+    "copied": "已复制",
+    "close": "关闭"
   }
 }

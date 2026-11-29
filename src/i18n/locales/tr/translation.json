@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Kısayollar Secure Input tarafından engelleniyor",
     "language": "Dil",
     "autoLanguage": "Otomatik",
-    "otherLanguages": "Diğer Diller"
+    "otherLanguages": "Diğer Diller",
+    "recentShots": "Son Ekran Görüntüleri"
   },
   "sidebar": {
     "general": "Genel",
@@ -664,6 +665,10 @@
           "traditionalTw": "Geleneksel (Tayvan)",
           "traditionalHk": "Geleneksel (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Ekran Görüntüsü Şeridi",
+        "description": "Her yeni ekran görüntüsünü veya kopyalanan görseli ekranın üstünde gösterir. Yeniden kopyalamak için tıkla ya da bir uygulamaya sürükle."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Bu nasıl düzeltilir",
     "recorderBlocked": "Şu anda kısayol kaydedilemiyor — macOS Secure Input tuş olaylarını engelliyor. Önce Secure Input uyarısını giderin.",
     "dismiss": "Kapat"
+  },
+  "shelf": {
+    "copyHint": "Kopyalamak için tıkla, bir uygulamaya sürükle",
+    "copied": "Kopyalandı",
+    "close": "Kapat"
   }
 }

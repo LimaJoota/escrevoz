@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Secure Input ले सर्टकटहरू रोकेको छ",
     "language": "भाषा",
     "autoLanguage": "स्वतः",
-    "otherLanguages": "अन्य भाषाहरू"
+    "otherLanguages": "अन्य भाषाहरू",
+    "recentShots": "हालका स्क्रिनसटहरू"
   },
   "sidebar": {
     "general": "सामान्य",
@@ -664,6 +665,10 @@
           "traditionalTw": "परम्परागत (ताइवान)",
           "traditionalHk": "परम्परागत (हङकङ)"
         }
+      },
+      "screenshotShelf": {
+        "label": "स्क्रिनसट पट्टी",
+        "description": "हरेक नयाँ स्क्रिनसट वा कपी गरिएको तस्बिर स्क्रिनको माथि देखाउँछ। फेरि कपी गर्न क्लिक गर्नुहोस् वा एपमा तान्नुहोस्।"
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "यसलाई कसरी ठिक गर्ने",
     "recorderBlocked": "अहिले सर्टकट रेकर्ड गर्न सकिँदैन — macOS Secure Input ले कुञ्जी इभेन्टहरू रोकिरहेको छ। पहिले Secure Input चेतावनी समाधान गर्नुहोस्।",
     "dismiss": "हटाउनुहोस्"
+  },
+  "shelf": {
+    "copyHint": "कपी गर्न क्लिक गर्नुहोस्, एपमा तान्नुहोस्",
+    "copied": "कपी भयो",
+    "close": "बन्द गर्नुहोस्"
   }
 }

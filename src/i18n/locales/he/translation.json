@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ קיצורי המקשים חסומים על ידי Secure Input",
     "language": "שפה",
     "autoLanguage": "אוטומטי",
-    "otherLanguages": "שפות אחרות"
+    "otherLanguages": "שפות אחרות",
+    "recentShots": "צילומי מסך אחרונים"
   },
   "sidebar": {
     "general": "כללי",
@@ -664,6 +665,10 @@
           "traditionalTw": "מסורתית (טייוואן)",
           "traditionalHk": "מסורתית (הונג קונג)"
         }
+      },
+      "screenshotShelf": {
+        "label": "פס צילומי מסך",
+        "description": "מציג כל צילום מסך או תמונה שהועתקה בראש המסך. לחצו כדי להעתיק שוב, או גררו לאפליקציה."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "איך לתקן את זה",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "shelf": {
+    "copyHint": "לחצו כדי להעתיק, גררו לאפליקציה",
+    "copied": "הועתק",
+    "close": "סגירה"
   }
 }

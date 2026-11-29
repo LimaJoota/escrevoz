@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Atajos bloqueados por Secure Input",
     "language": "Idioma",
     "autoLanguage": "Automático",
-    "otherLanguages": "Otros idiomas"
+    "otherLanguages": "Otros idiomas",
+    "recentShots": "Capturas Recientes"
   },
   "sidebar": {
     "general": "General",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradicional (Taiwán)",
           "traditionalHk": "Tradicional (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Barra de Capturas",
+        "description": "Muestra cada captura de pantalla o imagen copiada en la parte superior. Haz clic para copiarla otra vez o arrástrala a una app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Cómo solucionarlo",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
+  },
+  "shelf": {
+    "copyHint": "Haz clic para copiar, arrastra a una app",
+    "copied": "Copiado",
+    "close": "Cerrar"
   }
 }

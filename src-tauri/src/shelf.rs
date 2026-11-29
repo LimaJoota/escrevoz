@@ -1,0 +1,453 @@
+//! Screenshot shelf: each new screenshot, or image copied to the clipboard,
+//! shows in a strip at the top of the screen for a few seconds, beside the ones
+//! before it. A click copies one again; dragging drops it into another app.
+//!
+//! macOS marks its screenshots with `kMDItemIsScreenCapture`, so a worker looks
+//! in the screenshot folder for new files with that mark. Copied images are
+//! saved to the cache, since the clipboard forgets them on the next copy. Text
+//! copies stay in the clipboard history (Cmd+Shift+V).
+
+use serde::Serialize;
+use specta::Type;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager};
+
+/// Shots the strip keeps, newest first.
+const KEEP: usize = 12;
+const LABEL: &str = "screenshot_shelf";
+
+static ENABLED: AtomicBool = AtomicBool::new(false);
+static SHOTS: Mutex<Vec<Shot>> = Mutex::new(Vec::new());
+
+#[derive(Clone, Debug, PartialEq, Serialize, Type)]
+pub struct Shot {
+    /// Absolute path of the image file.
+    pub path: String,
+}
+
+/// Puts a shot first and returns the ones pushed past [`KEEP`].
+fn push(shots: &mut Vec<Shot>, shot: Shot) -> Vec<Shot> {
+    shots.retain(|s| s.path != shot.path);
+    shots.insert(0, shot);
+    if shots.len() > KEEP {
+        shots.split_off(KEEP)
+    } else {
+        Vec::new()
+    }
+}
+
+fn shots() -> Vec<Shot> {
+    SHOTS.lock().map(|s| s.clone()).unwrap_or_default()
+}
+
+/// Reads the setting and, on macOS, starts watching for screenshots.
+pub fn start(app: &AppHandle) {
+    ENABLED.store(
+        crate::settings::get_settings(app).screenshot_shelf,
+        Ordering::Relaxed,
+    );
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.clone();
+        if let Err(err) = std::thread::Builder::new()
+            .name("screenshot-shelf".into())
+            .spawn(move || macos::watch(app))
+        {
+            log::error!("Failed to start the screenshot shelf worker: {err}");
+        }
+    }
+}
+
+/// Adds new shots, removes the copies that fell off, and shows the strip.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn add(app: &AppHandle, new: Vec<std::path::PathBuf>) {
+    let cache = macos_cache_dir(app);
+    let dropped: Vec<Shot> = match SHOTS.lock() {
+        Ok(mut shots) => new
+            .into_iter()
+            .flat_map(|path| {
+                push(
+                    &mut shots,
+                    Shot {
+                        path: path.to_string_lossy().into_owned(),
+                    },
+                )
+            })
+            .collect(),
+        Err(_) => return,
+    };
+    // Only our own saved copies; a screenshot file is the user's.
+    for shot in dropped {
+        if cache
+            .as_ref()
+            .is_some_and(|dir| std::path::Path::new(&shot.path).starts_with(dir))
+        {
+            let _ = std::fs::remove_file(&shot.path);
+        }
+    }
+    show_current(app);
+}
+
+fn macos_cache_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_cache_dir().ok().map(|dir| dir.join("shelf"))
+}
+
+/// Shows the strip with what it holds (the tray's "Recent Screenshots").
+pub fn show_current(app: &AppHandle) {
+    let count = shots().len();
+    if count == 0 {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || macos::show(&handle, count));
+    }
+    let _ = app.emit("shelf-updated", ());
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn shelf_items() -> Vec<Shot> {
+    shots()
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn shelf_copy(app: AppHandle, path: String) -> Result<(), String> {
+    // Only listed shots: the webview can't make Escrevoz read any other file.
+    if !shots().iter().any(|s| s.path == path) {
+        return Err("Not on the shelf".into());
+    }
+    #[cfg(target_os = "macos")]
+    return macos::copy(&app, path);
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Ok(())
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn shelf_hide(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        let _ = window.hide();
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn change_screenshot_shelf_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = crate::settings::get_settings(&app);
+    settings.screenshot_shelf = enabled;
+    crate::settings::write_settings(&app, settings);
+    ENABLED.store(enabled, Ordering::Relaxed);
+    if !enabled {
+        shelf_hide(app);
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+mod macos {
+    use super::*;
+    use crate::clipboard_history::macos::SKIP_TYPES;
+    use objc2_app_kit::NSPasteboard;
+    use objc2_foundation::{NSData, NSString};
+    use std::ffi::{CStr, CString};
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::AtomicIsize;
+    use std::time::{Duration, SystemTime, UNIX_EPOCH};
+    use tauri::WebviewUrl;
+    use tauri_nspanel::{tauri_panel, CollectionBehavior, PanelBuilder, PanelLevel, StyleMask};
+
+    tauri_panel! {
+        panel!(ShelfPanel {
+            config: {
+                can_become_key_window: false,
+                is_floating_panel: true
+            }
+        })
+    }
+
+    const POLL: Duration = Duration::from_secs(1);
+    const MARK: &CStr = c"com.apple.metadata:kMDItemIsScreenCapture";
+    const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "heic", "tiff"];
+    /// Strip geometry in points; matches `src/shelf/Shelf.css`.
+    const TILE: f64 = 112.0;
+    const PAD: f64 = 20.0;
+    const HEIGHT: f64 = 108.0;
+    const VISIBLE: usize = 8;
+    /// The pasteboard change our own copy made, so it isn't shelved again.
+    static OWN_COPY: AtomicIsize = AtomicIsize::new(-1);
+
+    pub(super) fn watch(app: AppHandle) {
+        // shortcut: read once, so a new screenshot folder needs a restart.
+        let dir = screenshot_dir();
+        let mut since = SystemTime::now();
+        let mut dir_seen = since;
+        let mut last = NSPasteboard::generalPasteboard().changeCount();
+        loop {
+            std::thread::sleep(POLL);
+            let count = NSPasteboard::generalPasteboard().changeCount();
+            let copied = count != last && count != OWN_COPY.load(Ordering::Relaxed);
+            last = count;
+            if !ENABLED.load(Ordering::Relaxed) {
+                // Screenshots taken while it's off don't pile up for later.
+                since = SystemTime::now();
+                dir_seen = since;
+                continue;
+            }
+            let mut new = new_screenshots(&dir, &mut dir_seen, &mut since);
+            if copied {
+                new.extend(save_copied_image(&app));
+            }
+            if !new.is_empty() {
+                add(&app, new);
+            }
+        }
+    }
+
+    fn screenshot_dir() -> PathBuf {
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+        std::process::Command::new("/usr/bin/defaults")
+            .args(["read", "com.apple.screencapture", "location"])
+            .output()
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+            .filter(|dir| !dir.is_empty())
+            .map(|dir| match dir.strip_prefix('~') {
+                Some(rest) => home.join(rest.trim_start_matches('/')),
+                None => PathBuf::from(dir),
+            })
+            .unwrap_or_else(|| home.join("Desktop"))
+    }
+
+    /// Screenshots saved after `since`, oldest first. The folder is listed only
+    /// when it changed, so a busy Desktop costs one `stat` a second.
+    pub(super) fn new_screenshots(
+        dir: &Path,
+        dir_seen: &mut SystemTime,
+        since: &mut SystemTime,
+    ) -> Vec<PathBuf> {
+        match std::fs::metadata(dir).and_then(|m| m.modified()) {
+            Ok(modified) if modified > *dir_seen => *dir_seen = modified,
+            _ => return Vec::new(),
+        }
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return Vec::new();
+        };
+        let mut found: Vec<(SystemTime, PathBuf)> = entries
+            .flatten()
+            .filter_map(|entry| {
+                let path = entry.path();
+                let modified = entry.metadata().ok()?.modified().ok()?;
+                (modified > *since && is_screenshot(&path)).then_some((modified, path))
+            })
+            .collect();
+        found.sort();
+        if let Some((latest, _)) = found.last() {
+            *since = *latest;
+        }
+        found.into_iter().map(|(_, path)| path).collect()
+    }
+
+    fn is_screenshot(path: &Path) -> bool {
+        let image = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()));
+        let hidden = path
+            .file_name()
+            .is_some_and(|n| n.as_bytes().starts_with(b"."));
+        let Ok(c_path) = CString::new(path.as_os_str().as_bytes()) else {
+            return false;
+        };
+        image
+            && !hidden
+            && unsafe {
+                libc::getxattr(
+                    c_path.as_ptr(),
+                    MARK.as_ptr(),
+                    std::ptr::null_mut(),
+                    0,
+                    0,
+                    0,
+                ) >= 0
+            }
+    }
+
+    /// Saves an image the user just copied, if that's what the copy was.
+    fn save_copied_image(app: &AppHandle) -> Option<PathBuf> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.run_on_main_thread(move || {
+            let _ = tx.send(read_image());
+        })
+        .ok()?;
+        let (bytes, ext) = rx.recv_timeout(Duration::from_secs(2)).ok().flatten()?;
+        let dir = macos_cache_dir(app)?;
+        std::fs::create_dir_all(&dir).ok()?;
+        let millis = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()?
+            .as_millis();
+        let path = dir.join(format!("{millis}.{ext}"));
+        std::fs::write(&path, bytes).ok()?;
+        Some(path)
+    }
+
+    fn read_image() -> Option<(Vec<u8>, &'static str)> {
+        let pasteboard = NSPasteboard::generalPasteboard();
+        let types: Vec<String> = pasteboard.types()?.iter().map(|t| t.to_string()).collect();
+        let has = |kind: &str| types.iter().any(|t| t == kind);
+        // A copied file or text often carries a picture of itself; skip those.
+        if types.iter().any(|t| SKIP_TYPES.contains(&t.as_str()))
+            || has("public.file-url")
+            || has("public.utf8-plain-text")
+        {
+            return None;
+        }
+        let (kind, ext) = [("public.png", "png"), ("public.tiff", "tiff")]
+            .into_iter()
+            .find(|(kind, _)| has(kind))?;
+        let data = pasteboard.dataForType(&NSString::from_str(kind))?;
+        Some((data.to_vec(), ext))
+    }
+
+    pub(super) fn pasteboard_type(path: &str) -> &'static str {
+        match Path::new(path)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("jpg" | "jpeg") => "public.jpeg",
+            Some("tiff") => "public.tiff",
+            Some("heic") => "public.heic",
+            _ => "public.png",
+        }
+    }
+
+    pub(super) fn copy(app: &AppHandle, path: String) -> Result<(), String> {
+        let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+        let kind = pasteboard_type(&path);
+        app.run_on_main_thread(move || {
+            let pasteboard = NSPasteboard::generalPasteboard();
+            pasteboard.clearContents();
+            let data = NSData::with_bytes(&bytes);
+            pasteboard.setData_forType(Some(&data), &NSString::from_str(kind));
+            OWN_COPY.store(pasteboard.changeCount(), Ordering::Relaxed);
+        })
+        .map_err(|e| e.to_string())
+    }
+
+    /// Top center of the screen with the pointer, sized for `count` shots.
+    pub(super) fn show(app: &AppHandle, count: usize) {
+        let width = count.min(VISIBLE) as f64 * TILE + PAD;
+        let Some(monitor) = crate::overlay::get_monitor_with_cursor(app) else {
+            return;
+        };
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area();
+        let x = area.position.x as f64 / scale + (area.size.width as f64 / scale - width) / 2.0;
+        let y = area.position.y as f64 / scale + 8.0;
+        if app.get_webview_window(LABEL).is_none() {
+            if let Err(err) = PanelBuilder::<_, ShelfPanel>::new(app, LABEL)
+                .url(WebviewUrl::App("src/shelf/index.html".into()))
+                .title("Screenshots")
+                .level(PanelLevel::Status)
+                .has_shadow(false)
+                .transparent(true)
+                .no_activate(true)
+                .corner_radius(0.0)
+                .style_mask(StyleMask::empty().borderless().nonactivating_panel())
+                .with_window(|w| w.decorations(false).transparent(true).focusable(false))
+                .collection_behavior(
+                    CollectionBehavior::new()
+                        .can_join_all_spaces()
+                        .full_screen_auxiliary(),
+                )
+                .build()
+            {
+                log::error!("Failed to create the screenshot shelf: {err}");
+                return;
+            }
+        }
+        if let Some(window) = app.get_webview_window(LABEL) {
+            let _ = window.set_size(tauri::LogicalSize::new(width, HEIGHT));
+            let _ = window.set_position(tauri::LogicalPosition::new(x, y));
+            let _ = window.show();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shot(n: usize) -> Shot {
+        Shot {
+            path: format!("/tmp/{n}.png"),
+        }
+    }
+
+    #[test]
+    fn keeps_the_newest_first_and_drops_the_oldest() {
+        let mut shots = Vec::new();
+        let mut dropped = Vec::new();
+        for n in 0..=KEEP {
+            dropped.extend(push(&mut shots, shot(n)));
+        }
+        assert_eq!(shots.len(), KEEP);
+        assert_eq!(shots[0], shot(KEEP));
+        assert_eq!(dropped, vec![shot(0)]);
+    }
+
+    #[test]
+    fn the_same_file_moves_to_the_front() {
+        let mut shots = vec![shot(1), shot(2)];
+        push(&mut shots, shot(2));
+        assert_eq!(shots, vec![shot(2), shot(1)]);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn finds_only_new_screenshots() {
+        use std::time::{Duration, SystemTime};
+        let dir = std::env::temp_dir().join(format!("shelf-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let start = SystemTime::now() - Duration::from_secs(1);
+        let (mut dir_seen, mut since) = (start, start);
+        let shot = dir.join("Captura de Tela.png");
+        let plain = dir.join("foto.png");
+        let movie = dir.join("Gravação.mov");
+        for file in [&shot, &plain, &movie] {
+            std::fs::write(file, b"x").unwrap();
+        }
+        for file in [&shot, &movie] {
+            let status = std::process::Command::new("xattr")
+                .args(["-w", "com.apple.metadata:kMDItemIsScreenCapture", "1"])
+                .arg(file)
+                .status()
+                .unwrap();
+            assert!(status.success());
+        }
+        let found = macos::new_screenshots(&dir, &mut dir_seen, &mut since);
+        assert_eq!(found, vec![shot.clone()]);
+        // Nothing new: the folder isn't listed again.
+        assert!(macos::new_screenshots(&dir, &mut dir_seen, &mut since).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn copies_back_with_the_file_type() {
+        assert_eq!(macos::pasteboard_type("/a/b.PNG"), "public.png");
+        assert_eq!(macos::pasteboard_type("/a/b.jpeg"), "public.jpeg");
+        assert_eq!(macos::pasteboard_type("/a/b.tiff"), "public.tiff");
+    }
+}

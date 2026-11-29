@@ -533,6 +533,9 @@ pub struct AppSettings {
     /// How many copies the clipboard history keeps.
     #[serde(default = "default_clipboard_history_limit")]
     pub clipboard_history_limit: usize,
+    /// Shows each new screenshot or copied image in a strip at the top.
+    #[serde(default = "default_screenshot_shelf")]
+    pub screenshot_shelf: bool,
     #[serde(default = "default_app_language")]
     pub app_language: String,
     #[serde(default = "default_theme")]
@@ -723,6 +726,10 @@ fn default_auto_submit() -> bool {
 
 fn default_clipboard_history_limit() -> usize {
     50
+}
+
+fn default_screenshot_shelf() -> bool {
+    true
 }
 
 fn default_history_limit() -> usize {
@@ -1137,6 +1144,7 @@ pub fn get_default_settings() -> AppSettings {
         append_trailing_space: false,
         clipboard_history: false,
         clipboard_history_limit: default_clipboard_history_limit(),
+        screenshot_shelf: default_screenshot_shelf(),
         app_language: default_app_language(),
         theme: default_theme(),
         accent_color: default_accent_color(),

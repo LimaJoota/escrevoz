@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Atalhos bloqueados pelo Secure Input",
     "language": "Idioma",
     "autoLanguage": "Automático",
-    "otherLanguages": "Outros idiomas"
+    "otherLanguages": "Outros idiomas",
+    "recentShots": "Capturas Recentes"
   },
   "sidebar": {
     "general": "Geral",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradicional (Taiwan)",
           "traditionalHk": "Tradicional (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Faixa de Capturas",
+        "description": "Mostra cada captura de tela ou imagem copiada no topo da tela. Clique para copiar de novo ou arraste para um app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Como resolver isso",
     "recorderBlocked": "Não é possível gravar atalhos agora — o Secure Input do macOS está bloqueando os eventos de tecla. Resolva primeiro o aviso do Secure Input.",
     "dismiss": "Dispensar"
+  },
+  "shelf": {
+    "copyHint": "Clique para copiar, arraste para um app",
+    "copied": "Copiado",
+    "close": "Fechar"
   }
 }

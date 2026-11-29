@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Genveje blokeret af Secure Input",
     "language": "Sprog",
     "autoLanguage": "Automatisk",
-    "otherLanguages": "Andre sprog"
+    "otherLanguages": "Andre sprog",
+    "recentShots": "Seneste Skærmbilleder"
   },
   "sidebar": {
     "general": "Generelt",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditionelle (Taiwan)",
           "traditionalHk": "Traditionelle (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Skærmbilledbjælke",
+        "description": "Viser hvert nyt skærmbillede eller kopieret billede øverst på skærmen. Klik for at kopiere igen, eller træk det ind i en app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Sådan løser du det",
     "recorderBlocked": "Genveje kan ikke optages lige nu — macOS Secure Input blokerer tastehændelser. Løs advarslen om Secure Input først.",
     "dismiss": "Afvis"
+  },
+  "shelf": {
+    "copyHint": "Klik for at kopiere, træk ind i en app",
+    "copied": "Kopieret",
+    "close": "Luk"
   }
 }

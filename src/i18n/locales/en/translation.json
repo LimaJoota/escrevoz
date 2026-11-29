@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Shortcuts blocked by Secure Input",
     "language": "Language",
     "autoLanguage": "Auto",
-    "otherLanguages": "Other Languages"
+    "otherLanguages": "Other Languages",
+    "recentShots": "Recent Screenshots"
   },
   "sidebar": {
     "general": "General",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditional (Taiwan)",
           "traditionalHk": "Traditional (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Screenshot Strip",
+        "description": "Shows each new screenshot or copied image at the top of the screen. Click one to copy it again, or drag it into an app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "How to fix",
     "recorderBlocked": "Can't record shortcuts right now — macOS Secure Input is blocking key events. Resolve the Secure Input warning first.",
     "dismiss": "Dismiss"
+  },
+  "shelf": {
+    "copyHint": "Click to copy, drag into an app",
+    "copied": "Copied",
+    "close": "Close"
   }
 }

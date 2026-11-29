@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Raccourcis bloqués par Secure Input",
     "language": "Langue",
     "autoLanguage": "Automatique",
-    "otherLanguages": "Autres langues"
+    "otherLanguages": "Autres langues",
+    "recentShots": "Captures Récentes"
   },
   "sidebar": {
     "general": "Général",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditionnel (Taïwan)",
           "traditionalHk": "Traditionnel (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Bandeau de Captures",
+        "description": "Affiche chaque capture d'écran ou image copiée en haut de l'écran. Cliquez pour la recopier ou glissez-la vers une app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Comment résoudre ce problème",
     "recorderBlocked": "Impossible d'enregistrer un raccourci pour le moment : Secure Input de macOS bloque les événements clavier. Résolvez d'abord l'avertissement Secure Input.",
     "dismiss": "Ignorer"
+  },
+  "shelf": {
+    "copyHint": "Cliquez pour copier, glissez vers une app",
+    "copied": "Copié",
+    "close": "Fermer"
   }
 }

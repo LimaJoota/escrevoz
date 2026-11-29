@@ -25,6 +25,7 @@ mod paste_tx;
 pub mod portable;
 mod secure_input;
 mod settings;
+mod shelf;
 mod shortcut;
 mod signal_handle;
 mod system_languages;
@@ -224,6 +225,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
     clipboard_history::start(app_handle);
+    shelf::start(app_handle);
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -310,6 +312,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             }
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
+            }
+            "show_shelf" => {
+                shelf::show_current(app);
             }
             id if id.starts_with("recent_transcript:") => {
                 if let Ok(id) = id["recent_transcript:".len()..].parse() {
@@ -759,6 +764,10 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_mute_while_recording_setting,
             shortcut::change_append_trailing_space_setting,
             clipboard_history::change_clipboard_history_setting,
+            shelf::change_screenshot_shelf_setting,
+            shelf::shelf_items,
+            shelf::shelf_copy,
+            shelf::shelf_hide,
             clipboard_history::change_clipboard_history_limit_setting,
             shortcut::change_lazy_stream_close_setting,
             shortcut::change_vad_enabled_setting,

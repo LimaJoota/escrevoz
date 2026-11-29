@@ -415,6 +415,28 @@ async changeClipboardHistorySetting(enabled: boolean) : Promise<Result<null, str
     else return { status: "error", error: e  as any };
 }
 },
+async changeScreenshotShelfSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_screenshot_shelf_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async shelfItems() : Promise<Shot[]> {
+    return await TAURI_INVOKE("shelf_items");
+},
+async shelfCopy(path: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("shelf_copy", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async shelfHide() : Promise<void> {
+    await TAURI_INVOKE("shelf_hide");
+},
 async changeClipboardHistoryLimitSetting(limit: number) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_clipboard_history_limit_setting", { limit }) };
@@ -1206,7 +1228,11 @@ selected_channel?: number | null; clamshell_microphone?: string | null; selected
  * Every language the person dictates in (codes, e.g. ["en", "zh"]),
  * picked during onboarding. Empty until then.
  */
-spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; word_replacements?: WordReplacement[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; clipboard_history?: boolean; clipboard_history_limit?: number; app_language?: string; theme?: Theme; accent_color?: AccentColor; 
+spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: boolean; log_level?: LogLevel; custom_words?: string[]; word_replacements?: WordReplacement[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; clipboard_history?: boolean; clipboard_history_limit?: number; 
+/**
+ * Shows each new screenshot or copied image in a strip at the top.
+ */
+screenshot_shelf?: boolean; app_language?: string; theme?: Theme; accent_color?: AccentColor; 
 /**
  * `#rrggbb` hex, used when `accent_color` is `Custom`.
  */
@@ -1544,6 +1570,11 @@ recorder_blocked: boolean }
 /**
  * How the transcribe shortcut's key events drive a recording.
  */
+export type Shot = { 
+/**
+ * Absolute path of the image file.
+ */
+path: string }
 export type ShortcutActivation = 
 /**
  * Press to start, press again to stop.

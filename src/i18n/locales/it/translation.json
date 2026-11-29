@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Scorciatoie bloccate da Secure Input",
     "language": "Lingua",
     "autoLanguage": "Automatico",
-    "otherLanguages": "Altre lingue"
+    "otherLanguages": "Altre lingue",
+    "recentShots": "Screenshot Recenti"
   },
   "sidebar": {
     "general": "Generale",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradizionale (Taiwan)",
           "traditionalHk": "Tradizionale (Hong Kong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Barra degli Screenshot",
+        "description": "Mostra ogni nuovo screenshot o immagine copiata in cima allo schermo. Clicca per copiarlo di nuovo o trascinalo in un'app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Come risolvere",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
+  },
+  "shelf": {
+    "copyHint": "Clicca per copiare, trascina in un'app",
+    "copied": "Copiato",
+    "close": "Chiudi"
   }
 }

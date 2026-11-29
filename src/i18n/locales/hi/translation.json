@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Secure Input ने शॉर्टकट ब्लॉक किए हैं",
     "language": "भाषा",
     "autoLanguage": "ऑटो",
-    "otherLanguages": "अन्य भाषाएँ"
+    "otherLanguages": "अन्य भाषाएँ",
+    "recentShots": "हाल के स्क्रीनशॉट"
   },
   "sidebar": {
     "general": "सामान्य",
@@ -664,6 +665,10 @@
           "traditionalTw": "पारंपरिक (ताइवान)",
           "traditionalHk": "पारंपरिक (हांगकांग)"
         }
+      },
+      "screenshotShelf": {
+        "label": "स्क्रीनशॉट पट्टी",
+        "description": "हर नया स्क्रीनशॉट या कॉपी की गई छवि स्क्रीन के ऊपर दिखाता है। फिर से कॉपी करने के लिए क्लिक करें या किसी ऐप में खींचें।"
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "इसे कैसे ठीक करें",
     "recorderBlocked": "अभी शॉर्टकट रिकॉर्ड नहीं किए जा सकते — macOS Secure Input कुंजी इवेंट ब्लॉक कर रहा है. पहले Secure Input चेतावनी हल करें.",
     "dismiss": "खारिज करें"
+  },
+  "shelf": {
+    "copyHint": "कॉपी करने के लिए क्लिक करें, ऐप में खींचें",
+    "copied": "कॉपी हुआ",
+    "close": "बंद करें"
   }
 }

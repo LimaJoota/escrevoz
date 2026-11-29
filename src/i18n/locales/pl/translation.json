@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Skróty zablokowane przez Secure Input",
     "language": "Język",
     "autoLanguage": "Automatycznie",
-    "otherLanguages": "Inne języki"
+    "otherLanguages": "Inne języki",
+    "recentShots": "Ostatnie Zrzuty Ekranu"
   },
   "sidebar": {
     "general": "Ogólne",
@@ -664,6 +665,10 @@
           "traditionalTw": "Tradycyjne (Tajwan)",
           "traditionalHk": "Tradycyjne (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Pasek Zrzutów Ekranu",
+        "description": "Pokazuje każdy nowy zrzut ekranu lub skopiowany obraz u góry ekranu. Kliknij, aby skopiować ponownie, lub przeciągnij do aplikacji."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Jak to naprawić",
     "recorderBlocked": "Nie można teraz nagrać skrótu — Secure Input w macOS blokuje zdarzenia klawiszy. Najpierw rozwiąż ostrzeżenie o Secure Input.",
     "dismiss": "Odrzuć"
+  },
+  "shelf": {
+    "copyHint": "Kliknij, aby skopiować, przeciągnij do aplikacji",
+    "copied": "Skopiowano",
+    "close": "Zamknij"
   }
 }

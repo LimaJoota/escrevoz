@@ -13,7 +13,8 @@
     "secureInputWarning": "⚠ Kortkommandon blockeras av Secure Input",
     "language": "Språk",
     "autoLanguage": "Automatiskt",
-    "otherLanguages": "Andra språk"
+    "otherLanguages": "Andra språk",
+    "recentShots": "Senaste Skärmbilder"
   },
   "sidebar": {
     "general": "Allmänt",
@@ -664,6 +665,10 @@
           "traditionalTw": "Traditionell (Taiwan)",
           "traditionalHk": "Traditionell (Hongkong)"
         }
+      },
+      "screenshotShelf": {
+        "label": "Skärmbildsfält",
+        "description": "Visar varje ny skärmbild eller kopierad bild högst upp på skärmen. Klicka för att kopiera igen eller dra den till en app."
       }
     },
     "postProcessing": {
@@ -1048,5 +1053,10 @@
     "learnMore": "Så här löser du det",
     "recorderBlocked": "Det går inte att spela in kortkommandon just nu — macOS Secure Input blockerar tangenthändelser. Lös varningen om Secure Input först.",
     "dismiss": "Avfärda"
+  },
+  "shelf": {
+    "copyHint": "Klicka för att kopiera, dra till en app",
+    "copied": "Kopierad",
+    "close": "Stäng"
   }
 }
