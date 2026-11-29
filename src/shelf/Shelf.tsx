@@ -48,6 +48,9 @@ const Shelf: React.FC = () => {
       onMouseEnter={() => window.clearTimeout(timer.current)}
       onMouseLeave={() => hideIn(AFTER_HOVER_MS)}
     >
+      {shots.length === 0 && (
+        <span className="shelf-empty">{t("shelf.empty")}</span>
+      )}
       {shots.map((shot) => (
         // A div, not a button: WebKit won't drag an image out of a button.
         <div

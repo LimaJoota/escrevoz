@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Klepnutím zkopírujte, přetáhněte do aplikace",
     "copied": "Zkopírováno",
-    "close": "Zavřít"
+    "close": "Zavřít",
+    "empty": "Zatím žádné snímky obrazovky"
   }
 }

@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Klik for at kopiere, træk ind i en app",
     "copied": "Kopieret",
-    "close": "Luk"
+    "close": "Luk",
+    "empty": "Ingen skærmbilleder endnu"
   }
 }

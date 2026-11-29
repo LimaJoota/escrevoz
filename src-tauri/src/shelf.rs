@@ -95,10 +95,8 @@ fn macos_cache_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 
 /// Shows the strip with what it holds (the tray's "Recent Screenshots").
 pub fn show_current(app: &AppHandle) {
-    let count = shots().len();
-    if count == 0 {
-        return;
-    }
+    // Empty still opens, so the tray item shows the strip and says why.
+    let count = shots().len().max(3);
     #[cfg(target_os = "macos")]
     {
         let handle = app.clone();
@@ -185,10 +183,16 @@ mod macos {
     static OWN_COPY: AtomicIsize = AtomicIsize::new(-1);
 
     pub(super) fn watch(app: AppHandle) {
-        // shortcut: read once, so a new screenshot folder needs a restart.
-        let dir = screenshot_dir();
-        let mut since = SystemTime::now();
-        let mut dir_seen = since;
+        // shortcut: folders read once, so a new screenshot folder needs a restart.
+        let now = SystemTime::now();
+        let mut folders: Vec<Folder> = screenshot_dirs()
+            .into_iter()
+            .map(|dir| Folder::new(dir, now))
+            .collect();
+        log::info!(
+            "Screenshot shelf watching {:?}",
+            folders.iter().map(|f| &f.dir).collect::<Vec<_>>()
+        );
         let mut last = NSPasteboard::generalPasteboard().changeCount();
         loop {
             std::thread::sleep(POLL);
@@ -197,18 +201,56 @@ mod macos {
             last = count;
             if !ENABLED.load(Ordering::Relaxed) {
                 // Screenshots taken while it's off don't pile up for later.
-                since = SystemTime::now();
-                dir_seen = since;
+                let now = SystemTime::now();
+                folders
+                    .iter_mut()
+                    .for_each(|f| *f = Folder::new(f.dir.clone(), now));
                 continue;
             }
-            let mut new = new_screenshots(&dir, &mut dir_seen, &mut since);
+            let mut new: Vec<PathBuf> = folders
+                .iter_mut()
+                .flat_map(Folder::new_screenshots)
+                .collect();
             if copied {
                 new.extend(save_copied_image(&app));
             }
             if !new.is_empty() {
+                log::info!("Screenshot shelf: {} new", new.len());
                 add(&app, new);
             }
         }
+    }
+
+    /// One watched folder and how far it has been read.
+    pub(super) struct Folder {
+        pub dir: PathBuf,
+        seen: SystemTime,
+        since: SystemTime,
+    }
+
+    impl Folder {
+        pub fn new(dir: PathBuf, now: SystemTime) -> Self {
+            Self {
+                dir,
+                seen: now,
+                since: now,
+            }
+        }
+
+        pub fn new_screenshots(&mut self) -> Vec<PathBuf> {
+            new_screenshots(&self.dir, &mut self.seen, &mut self.since)
+        }
+    }
+
+    /// The folder in the screenshot settings, plus the Desktop: macOS can save
+    /// to the Desktop even when the setting names another folder.
+    pub(super) fn screenshot_dirs() -> Vec<PathBuf> {
+        let desktop = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Desktop");
+        let mut dirs = vec![screenshot_dir()];
+        if !dirs.contains(&desktop) {
+            dirs.push(desktop);
+        }
+        dirs
     }
 
     fn screenshot_dir() -> PathBuf {
@@ -415,6 +457,14 @@ mod tests {
     }
 
     #[cfg(target_os = "macos")]
+    #[test]
+    fn watches_the_desktop_too() {
+        let dirs = macos::screenshot_dirs();
+        let desktop = std::path::PathBuf::from(std::env::var("HOME").unwrap()).join("Desktop");
+        assert!(dirs.contains(&desktop));
+        assert_eq!(dirs.iter().filter(|d| **d == desktop).count(), 1);
+    }
+
     #[test]
     fn finds_only_new_screenshots() {
         use std::time::{Duration, SystemTime};

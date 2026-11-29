@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Klik untuk menyalin, seret ke aplikasi",
     "copied": "Disalin",
-    "close": "Tutup"
+    "close": "Tutup",
+    "empty": "Belum ada tangkapan layar"
   }
 }

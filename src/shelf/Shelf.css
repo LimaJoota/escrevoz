@@ -72,3 +72,14 @@
   stroke-width: 1.6;
   stroke-linecap: round;
 }
+
+.shelf-empty {
+  flex: 1;
+  align-self: center;
+  text-align: center;
+  font:
+    500 13px -apple-system,
+    system-ui,
+    sans-serif;
+  color: #555;
+}

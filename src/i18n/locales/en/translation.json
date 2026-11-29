@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Click to copy, drag into an app",
     "copied": "Copied",
-    "close": "Close"
+    "close": "Close",
+    "empty": "No screenshots yet"
   }
 }

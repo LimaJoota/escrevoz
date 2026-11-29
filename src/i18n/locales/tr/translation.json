@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Kopyalamak için tıkla, bir uygulamaya sürükle",
     "copied": "Kopyalandı",
-    "close": "Kapat"
+    "close": "Kapat",
+    "empty": "Henüz ekran görüntüsü yok"
   }
 }

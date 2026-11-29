@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "点击复制，拖到应用中",
     "copied": "已复制",
-    "close": "关闭"
+    "close": "关闭",
+    "empty": "还没有截图"
   }
 }

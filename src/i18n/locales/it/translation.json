@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Clicca per copiare, trascina in un'app",
     "copied": "Copiato",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "empty": "Ancora nessuna schermata"
   }
 }

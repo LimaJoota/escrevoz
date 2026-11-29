@@ -1057,6 +1057,7 @@
   "shelf": {
     "copyHint": "Bấm để sao chép, kéo vào ứng dụng",
     "copied": "Đã sao chép",
-    "close": "Đóng"
+    "close": "Đóng",
+    "empty": "Chưa có ảnh chụp màn hình"
   }
 }
