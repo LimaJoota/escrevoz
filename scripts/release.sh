@@ -19,10 +19,16 @@ sed -i '' -E "3s/^version = \"[^\"]+\"/version = \"$V\"/" src-tauri/Cargo.toml
 perl -0pi -e "s/(name = \"handy\"\nversion = )\"[^\"]+\"/\1\"$V\"/" src-tauri/Cargo.lock
 
 export PATH="/opt/homebrew/opt/rustup/bin:$PATH" CMAKE_POLICY_VERSION_MINIMUM=3.5
+# A fixed local certificate keeps macOS permissions across updates; an ad-hoc
+# signature changes every build, so macOS asks for every permission again.
+SIGNER="Escrevoz Local"
+security find-identity -p codesigning | grep -q "\"$SIGNER\"" || { echo "missing signing certificate: $SIGNER"; exit 1; }
+export APPLE_SIGNING_IDENTITY="$SIGNER"
 nice -n 19 bun run tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
 APP=src-tauri/target/release/bundle/macos/Escrevoz.app
 [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$V" ]
+codesign -dv "$APP" 2>&1 | grep -q "Authority=$SIGNER" || { echo "app is not signed by $SIGNER"; exit 1; }
 WORK=$(mktemp -d)
 DMG="$WORK/Escrevoz_${V}_aarch64.dmg"
 mkdir "$WORK/src" && cp -R "$APP" "$WORK/src/" && ln -s /Applications "$WORK/src/Applications"
