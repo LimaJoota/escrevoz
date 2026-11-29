@@ -36,6 +36,9 @@ export const GeneralSettings: React.FC = () => {
         {type() === "macos" && (
           <ShortcutInput shortcutId="show_clipboard_history" grouped={true} />
         )}
+        {type() === "macos" && (
+          <ShortcutInput shortcutId="show_screenshot_shelf" grouped={true} />
+        )}
       </SettingsGroup>
       <SettingsGroup title={t("settings.languages.title")}>
         <PreferredLanguages descriptionMode="tooltip" grouped={true} />

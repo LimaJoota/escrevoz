@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "클립보드 기록 보기",
             "description": "복사한 내용을 마우스 포인터 위치에 엽니다. 1~9를 누르면 해당 항목을 붙여넣습니다."
+          },
+          "show_screenshot_shelf": {
+            "name": "최근 스크린샷 보기",
+            "description": "최근 스크린샷이 있는 줄을 엽니다. 하나를 클릭하면 다시 복사됩니다."
           }
         },
         "errors": {

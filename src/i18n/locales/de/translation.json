@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Zwischenablage-Verlauf anzeigen",
             "description": "Öffnet das Kopierte am Mauszeiger. Drücken Sie 1 bis 9, um diesen Eintrag einzufügen."
+          },
+          "show_screenshot_shelf": {
+            "name": "Letzte Bildschirmfotos zeigen",
+            "description": "Öffnet die Leiste mit deinen letzten Bildschirmfotos. Klicke auf eines, um es erneut zu kopieren."
           }
         },
         "errors": {

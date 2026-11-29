@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "顯示剪貼簿記錄",
             "description": "在滑鼠指標處開啟你複製的內容。按 1 到 9 貼上對應項目。"
+          },
+          "show_screenshot_shelf": {
+            "name": "顯示最近的截圖",
+            "description": "開啟包含最新截圖的條帶。點一下即可再次複製。"
           }
         },
         "errors": {

@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Mostrar histórico da Área de Transferência",
             "description": "Abre o que você copiou onde está o mouse. Aperte de 1 a 9 para colar aquele item."
+          },
+          "show_screenshot_shelf": {
+            "name": "Mostrar Capturas Recentes",
+            "description": "Abre a faixa com as últimas capturas de tela. Clique numa para copiar de novo."
           }
         },
         "errors": {

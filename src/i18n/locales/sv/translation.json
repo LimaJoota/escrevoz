@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Visa urklippshistorik",
             "description": "Öppnar det du kopierat vid muspekaren. Tryck 1–9 för att klistra in det objektet."
+          },
+          "show_screenshot_shelf": {
+            "name": "Visa senaste skärmbilder",
+            "description": "Öppnar remsan med dina senaste skärmbilder. Klicka på en för att kopiera den igen."
           }
         },
         "errors": {

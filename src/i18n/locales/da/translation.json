@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Vis udklipsholderhistorik",
             "description": "Åbner det, du har kopieret, ved musemarkøren. Tryk 1–9 for at indsætte det element."
+          },
+          "show_screenshot_shelf": {
+            "name": "Vis seneste skærmbilleder",
+            "description": "Åbner stribe med dine seneste skærmbilleder. Klik på et for at kopiere det igen."
           }
         },
         "errors": {

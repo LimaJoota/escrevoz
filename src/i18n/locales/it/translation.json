@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Mostra cronologia Appunti",
             "description": "Apre ciò che hai copiato sotto il puntatore. Premi da 1 a 9 per incollare quell'elemento."
+          },
+          "show_screenshot_shelf": {
+            "name": "Mostra schermate recenti",
+            "description": "Apre la striscia con le ultime schermate. Fai clic su una per copiarla di nuovo."
           }
         },
         "errors": {

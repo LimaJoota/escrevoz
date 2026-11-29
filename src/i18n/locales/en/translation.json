@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Show Clipboard History",
             "description": "Opens what you copied at the mouse pointer. Press 1 to 9 to paste that item."
+          },
+          "show_screenshot_shelf": {
+            "name": "Show Recent Screenshots",
+            "description": "Opens the strip with your latest screenshots. Click one to copy it again."
           }
         },
         "errors": {

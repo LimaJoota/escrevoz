@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "显示剪贴板历史",
             "description": "在鼠标指针处打开你复制的内容。按 1 到 9 粘贴对应项目。"
+          },
+          "show_screenshot_shelf": {
+            "name": "显示最近的截图",
+            "description": "打开包含最新截图的条带。点击一张即可再次复制。"
           }
         },
         "errors": {

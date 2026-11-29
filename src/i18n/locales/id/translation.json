@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Tampilkan Riwayat Papan Klip",
             "description": "Membuka yang Anda salin di posisi penunjuk tetikus. Tekan 1–9 untuk menempelkan item itu."
+          },
+          "show_screenshot_shelf": {
+            "name": "Tampilkan tangkapan layar terbaru",
+            "description": "Membuka strip berisi tangkapan layar terbaru. Klik salah satu untuk menyalinnya lagi."
           }
         },
         "errors": {

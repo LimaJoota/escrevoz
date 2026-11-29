@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Zobrazit historii schránky",
             "description": "Otevře zkopírované u ukazatele myši. Stiskem 1–9 vložíte danou položku."
+          },
+          "show_screenshot_shelf": {
+            "name": "Zobrazit poslední snímky obrazovky",
+            "description": "Otevře pruh s posledními snímky obrazovky. Kliknutím snímek znovu zkopírujete."
           }
         },
         "errors": {

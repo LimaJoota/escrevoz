@@ -1095,6 +1095,16 @@ impl ShortcutAction for ShowClipboardHistoryAction {
     fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {}
 }
 
+struct ShowScreenshotShelfAction;
+
+impl ShortcutAction for ShowScreenshotShelfAction {
+    fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
+        crate::shelf::show_current(app);
+    }
+
+    fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {}
+}
+
 struct TestAction;
 
 impl ShortcutAction for TestAction {
@@ -1145,6 +1155,10 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
     map.insert(
         "show_clipboard_history".to_string(),
         Arc::new(ShowClipboardHistoryAction) as Arc<dyn ShortcutAction>,
+    );
+    map.insert(
+        "show_screenshot_shelf".to_string(),
+        Arc::new(ShowScreenshotShelfAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         "test".to_string(),

@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Mostra l'historial del porta-retalls",
             "description": "Obre el que has copiat al punter del ratolí. Prem de l'1 al 9 per enganxar aquell element."
+          },
+          "show_screenshot_shelf": {
+            "name": "Mostra les captures recents",
+            "description": "Obre la franja amb les darreres captures. Fes clic en una per copiar-la de nou."
           }
         },
         "errors": {

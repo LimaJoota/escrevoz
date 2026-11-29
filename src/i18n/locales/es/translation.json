@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Mostrar historial del portapapeles",
             "description": "Abre lo que copiaste junto al puntero. Pulsa del 1 al 9 para pegar ese elemento."
+          },
+          "show_screenshot_shelf": {
+            "name": "Mostrar capturas recientes",
+            "description": "Abre la franja con tus últimas capturas. Haz clic en una para copiarla de nuevo."
           }
         },
         "errors": {

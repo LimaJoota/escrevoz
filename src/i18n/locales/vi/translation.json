@@ -366,6 +366,10 @@
           "show_clipboard_history": {
             "name": "Hiện lịch sử Clipboard",
             "description": "Mở những gì bạn đã sao chép tại con trỏ chuột. Nhấn 1–9 để dán mục đó."
+          },
+          "show_screenshot_shelf": {
+            "name": "Hiện ảnh chụp màn hình gần đây",
+            "description": "Mở dải ảnh chụp màn hình mới nhất. Nhấp vào một ảnh để sao chép lại."
           }
         },
         "errors": {

@@ -1097,6 +1097,18 @@ pub fn get_default_settings() -> AppSettings {
         },
     );
 
+    #[cfg(target_os = "macos")]
+    bindings.insert(
+        "show_screenshot_shelf".to_string(),
+        ShortcutBinding {
+            id: "show_screenshot_shelf".to_string(),
+            name: "Show Recent Screenshots".to_string(),
+            description: "Opens the strip with the latest screenshots.".to_string(),
+            default_binding: "option+shift+s".to_string(),
+            current_binding: "option+shift+s".to_string(),
+        },
+    );
+
     AppSettings {
         settings_schema_version: default_settings_schema_version(),
         bindings,
