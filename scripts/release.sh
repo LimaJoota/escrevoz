@@ -28,7 +28,7 @@ nice -n 19 bun run tauri build --bundles app --config '{"bundle":{"createUpdater
 
 APP=src-tauri/target/release/bundle/macos/Escrevoz.app
 [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "$V" ]
-codesign -dv "$APP" 2>&1 | grep -q "Authority=$SIGNER" || { echo "app is not signed by $SIGNER"; exit 1; }
+codesign -dvv "$APP" 2>&1 | grep -q "Authority=$SIGNER" || { echo "app is not signed by $SIGNER"; exit 1; }
 WORK=$(mktemp -d)
 DMG="$WORK/Escrevoz_${V}_aarch64.dmg"
 mkdir "$WORK/src" && cp -R "$APP" "$WORK/src/" && ln -s /Applications "$WORK/src/Applications"
