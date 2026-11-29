@@ -236,3 +236,5 @@ See the [Troubleshooting](README.md#troubleshooting) section in README.md.
 Escrevoz lives in `LimaJoota/escrevoz` (remote `escrevoz`, branch `pessoal` pushed as `main`). Push nothing to the fork `LimaJoota/Handy`. Fixes from Handy come in by hand from the `upstream` remote (cjpais/Handy).
 
 **Commits:** Use conventional commit prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`). Focus the message on _why_, not _what_.
+
+**Releases:** run `scripts/release.sh <version> <notes.md>`. It bumps the version, builds, makes the DMG, updates `Casks/escrevoz.rb` (this repo is the brew tap), pushes, publishes the GitHub release and pulls the local tap. Never release by hand: a missed cask leaves `brew upgrade` on the old version.
