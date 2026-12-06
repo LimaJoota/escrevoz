@@ -1,6 +1,6 @@
 cask "escrevoz" do
-  version "0.10.6"
-  sha256 "6aad9625cdbe8ed7d7b26adbad1f9bc048b5da29dbc5da89c14b96f581aa394d"
+  version "0.10.7"
+  sha256 "d0d3f4f0b4d5fc8df7a7d9866b8c47611bfcb8eaaf5a5e11bcb9123914da36ed"
 
   url "https://github.com/LimaJoota/escrevoz/releases/download/v#{version}/Escrevoz_#{version}_aarch64.dmg"
   name "Escrevoz"
