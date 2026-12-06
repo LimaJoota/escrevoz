@@ -767,6 +767,7 @@ pub fn run(cli_args: CliArgs) {
             shelf::change_screenshot_shelf_setting,
             shelf::shelf_items,
             shelf::shelf_copy,
+            shelf::shelf_copy_text,
             shelf::shelf_hide,
             clipboard_history::change_clipboard_history_limit_setting,
             shortcut::change_lazy_stream_close_setting,

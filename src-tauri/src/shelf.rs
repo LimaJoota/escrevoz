@@ -5,7 +5,7 @@
 //! macOS marks its screenshots with `kMDItemIsScreenCapture`, so a worker looks
 //! in the screenshot folder for new files with that mark. Copied images are
 //! saved to the cache, since the clipboard forgets them on the next copy. Text
-//! copies stay in the clipboard history (Cmd+Shift+V).
+//! copies come from the clipboard history and sit in the strip by time.
 
 use serde::Serialize;
 use specta::Type;
@@ -24,6 +24,54 @@ static SHOTS: Mutex<Vec<Shot>> = Mutex::new(Vec::new());
 pub struct Shot {
     /// Absolute path of the image file.
     pub path: String,
+    /// Unix seconds when it reached the strip.
+    pub at: i64,
+}
+
+/// One tile: a screenshot or copied image, or a text copy from the history.
+#[derive(Clone, Debug, PartialEq, Serialize, Type)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Item {
+    Shot { path: String, at: i64 },
+    Text { id: i64, text: String, at: i64 },
+}
+
+/// Longest text a tile gets; the tile shows a few lines of it anyway.
+const TEXT_SHOWN: usize = 300;
+
+/// Shots and text copies together, newest first.
+fn merge(shots: Vec<Shot>, copies: Vec<crate::clipboard_history::Copied>) -> Vec<Item> {
+    let mut items: Vec<Item> = shots
+        .into_iter()
+        .map(|s| Item::Shot {
+            path: s.path,
+            at: s.at,
+        })
+        .chain(copies.into_iter().map(|c| {
+            Item::Text {
+                id: c.id,
+                text: crate::clipboard_history::shown(&c.text)
+                    .chars()
+                    .take(TEXT_SHOWN)
+                    .collect(),
+                at: c.copied_at,
+            }
+        }))
+        .collect();
+    items.sort_by_key(|item| match item {
+        Item::Shot { at, .. } | Item::Text { at, .. } => std::cmp::Reverse(*at),
+    });
+    items
+}
+
+fn items(app: &AppHandle) -> Vec<Item> {
+    merge(shots(), crate::clipboard_history::recent(app, KEEP))
+}
+
+fn unix_now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() as i64)
 }
 
 /// Puts a shot first and returns the ones pushed past [`KEEP`].
@@ -71,6 +119,7 @@ fn add(app: &AppHandle, new: Vec<std::path::PathBuf>) {
                     &mut shots,
                     Shot {
                         path: path.to_string_lossy().into_owned(),
+                        at: unix_now(),
                     },
                 )
             })
@@ -96,7 +145,7 @@ fn macos_cache_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
 /// Shows the strip with what it holds (the tray's "Recent Screenshots").
 pub fn show_current(app: &AppHandle) {
     // Empty still opens, so the tray item shows the strip and says why.
-    let count = shots().len().max(3);
+    let count = items(app).len().max(3);
     #[cfg(target_os = "macos")]
     {
         let handle = app.clone();
@@ -107,8 +156,21 @@ pub fn show_current(app: &AppHandle) {
 
 #[tauri::command]
 #[specta::specta]
-pub fn shelf_items() -> Vec<Shot> {
-    shots()
+pub fn shelf_items(app: AppHandle) -> Vec<Item> {
+    items(&app)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn shelf_copy_text(app: AppHandle, id: i64) -> Result<(), String> {
+    // Only listed copies, as with the files.
+    let text = crate::clipboard_history::recent(&app, KEEP)
+        .into_iter()
+        .find(|c| c.id == id)
+        .ok_or("Not on the shelf")?
+        .text;
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    app.clipboard().write_text(text).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -434,7 +496,26 @@ mod tests {
     fn shot(n: usize) -> Shot {
         Shot {
             path: format!("/tmp/{n}.png"),
+            at: n as i64,
         }
+    }
+
+    #[test]
+    fn text_copies_sit_among_the_shots_by_time() {
+        let copy = |id, at| crate::clipboard_history::Copied {
+            id,
+            text: format!("text {id}"),
+            copied_at: at,
+        };
+        let items = merge(vec![shot(3), shot(1)], vec![copy(7, 4), copy(8, 2)]);
+        let order: Vec<i64> = items
+            .iter()
+            .map(|item| match item {
+                Item::Shot { at, .. } | Item::Text { at, .. } => *at,
+            })
+            .collect();
+        assert_eq!(order, vec![4, 3, 2, 1]);
+        assert!(matches!(&items[0], Item::Text { id: 7, text, .. } if text == "text 7"));
     }
 
     #[test]

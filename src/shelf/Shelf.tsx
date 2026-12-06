@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { commands, type Shot } from "@/bindings";
+import { commands, type Item } from "@/bindings";
 import "./Shelf.css";
 
 /** How long the strip stays after a new shot, and after the pointer leaves. */
@@ -12,7 +12,7 @@ const COPIED_MS = 1200;
 
 const Shelf: React.FC = () => {
   const { t } = useTranslation();
-  const [shots, setShots] = useState<Shot[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -23,8 +23,8 @@ const Shelf: React.FC = () => {
 
   useEffect(() => {
     const refresh = () =>
-      commands.shelfItems().then((items) => {
-        setShots(items);
+      commands.shelfItems().then((list) => {
+        setItems(list);
         hideIn(SHOWN_MS);
       });
     refresh();
@@ -35,9 +35,16 @@ const Shelf: React.FC = () => {
     };
   }, [hideIn]);
 
-  const copy = async (path: string) => {
-    if ((await commands.shelfCopy(path)).status === "ok") {
-      setCopied(path);
+  const keyOf = (item: Item) =>
+    item.kind === "shot" ? item.path : `text:${item.id}`;
+
+  const copy = async (item: Item) => {
+    const result =
+      item.kind === "shot"
+        ? await commands.shelfCopy(item.path)
+        : await commands.shelfCopyText(item.id);
+    if (result.status === "ok") {
+      setCopied(keyOf(item));
       window.setTimeout(() => setCopied(null), COPIED_MS);
     }
   };
@@ -48,22 +55,28 @@ const Shelf: React.FC = () => {
       onMouseEnter={() => window.clearTimeout(timer.current)}
       onMouseLeave={() => hideIn(AFTER_HOVER_MS)}
     >
-      {shots.length === 0 && (
+      {items.length === 0 && (
         <span className="shelf-empty">{t("shelf.empty")}</span>
       )}
-      {shots.map((shot) => (
+      {items.map((item) => (
         // A div, not a button: WebKit won't drag an image out of a button.
         <div
-          key={shot.path}
+          key={keyOf(item)}
           role="button"
           tabIndex={0}
-          className="shelf-tile"
+          className={
+            item.kind === "text" ? "shelf-tile shelf-tile-text" : "shelf-tile"
+          }
           title={t("shelf.copyHint")}
-          onClick={() => copy(shot.path)}
-          onKeyDown={(e) => e.key === "Enter" && copy(shot.path)}
+          onClick={() => copy(item)}
+          onKeyDown={(e) => e.key === "Enter" && copy(item)}
         >
-          <img src={convertFileSrc(shot.path)} alt="" draggable />
-          {copied === shot.path && (
+          {item.kind === "shot" ? (
+            <img src={convertFileSrc(item.path)} alt="" draggable />
+          ) : (
+            <span className="shelf-text">{item.text}</span>
+          )}
+          {copied === keyOf(item) && (
             <span className="shelf-copied">{t("shelf.copied")}</span>
           )}
         </div>

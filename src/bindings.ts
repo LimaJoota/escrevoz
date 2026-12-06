@@ -423,12 +423,20 @@ async changeScreenshotShelfSetting(enabled: boolean) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
-async shelfItems() : Promise<Shot[]> {
+async shelfItems() : Promise<Item[]> {
     return await TAURI_INVOKE("shelf_items");
 },
 async shelfCopy(path: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("shelf_copy", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async shelfCopyText(id: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("shelf_copy_text", { id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1347,6 +1355,10 @@ export type ImplementationChangeResult = { success: boolean;
  * List of binding IDs that were reset to defaults due to incompatibility
  */
 reset_bindings: string[] }
+/**
+ * One tile: a screenshot or copied image, or a text copy from the history.
+ */
+export type Item = { kind: "shot"; path: string; at: number } | { kind: "text"; id: number; text: string; at: number }
 export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
  * Counts only — key identity is deliberately never captured.
@@ -1570,11 +1582,6 @@ recorder_blocked: boolean }
 /**
  * How the transcribe shortcut's key events drive a recording.
  */
-export type Shot = { 
-/**
- * Absolute path of the image file.
- */
-path: string }
 export type ShortcutActivation = 
 /**
  * Press to start, press again to stop.
