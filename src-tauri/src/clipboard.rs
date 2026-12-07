@@ -828,6 +828,12 @@ pub fn paste_from_history(text: &str, app_handle: &AppHandle) -> Result<(), Stri
     with_enigo(app_handle, |enigo| input::send_paste_ctrl_v(enigo, 100))
 }
 
+/// Presses paste for what is already on the clipboard.
+pub fn paste_clipboard(app_handle: &AppHandle) -> Result<(), String> {
+    let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+    with_enigo(app_handle, |enigo| input::send_paste_ctrl_v(enigo, 100))
+}
+
 /// Pastes `text` into the focused app. Call from a worker thread, never the main
 /// thread: it sleeps between steps (input injection hops via `with_enigo`).
 pub fn paste(text: String, app_handle: AppHandle) -> Result<(), String> {

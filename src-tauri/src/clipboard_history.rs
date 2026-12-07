@@ -139,6 +139,19 @@ pub fn start(app: &AppHandle) {
     }
 }
 
+/// What the menu calls a picture: its file name, or nothing for an image
+/// Escrevoz saved from the clipboard (its name is only a number).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn shot_name(path: &str) -> String {
+    let path = Path::new(path);
+    if crate::shelf::is_saved_copy(path) {
+        return String::new();
+    }
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// The newest copies, for the tray. Empty while the setting is off.
 pub fn recent(app: &AppHandle, limit: usize) -> Vec<Copied> {
     if !ENABLED.load(Ordering::Relaxed) {
@@ -169,10 +182,11 @@ pub fn show_menu(app: &AppHandle) {
     #[cfg(target_os = "macos")]
     {
         let copies = recent(app, keep(app));
+        let shots = crate::shelf::recent_shots();
         let dictations = recent_dictations(app);
         let locale = crate::settings::get_settings(app).app_language;
         if let Err(err) =
-            app.run_on_main_thread(move || macos::pop_up(&copies, &dictations, locale))
+            app.run_on_main_thread(move || macos::pop_up(&copies, &shots, &dictations, locale))
         {
             error!("Failed to open the clipboard history menu: {err}");
         }
@@ -594,14 +608,20 @@ pub(crate) mod macos {
     /// Shows the history as a native menu at the pointer: the newest
     /// [`MENU_GROUP`] with keys 1–9 and 0, older ones in submenus. AppKit runs
     /// the menu until it closes; the pick arrives as a menu event.
-    pub(super) fn pop_up(copies: &[Copied], dictations: &[Copied], locale: String) {
-        if let Err(err) = build_and_pop_up(copies, dictations, locale) {
+    pub(super) fn pop_up(
+        copies: &[Copied],
+        shots: &[crate::shelf::Shot],
+        dictations: &[Copied],
+        locale: String,
+    ) {
+        if let Err(err) = build_and_pop_up(copies, shots, dictations, locale) {
             error!("Failed to show the clipboard history menu: {err}");
         }
     }
 
     fn build_and_pop_up(
         copies: &[Copied],
+        shots: &[crate::shelf::Shot],
         dictations: &[Copied],
         locale: String,
     ) -> muda::Result<()> {
@@ -641,6 +661,24 @@ pub(crate) mod macos {
                 key,
             )
         };
+        // Screenshots and copied images sit among the text copies by time.
+        let mut entries: Vec<Entry> = copies
+            .iter()
+            .map(Entry::Text)
+            .chain(shots.iter().map(Entry::Shot))
+            .collect();
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.at()));
+        // Where each picture's row lands, to give it its thumbnail.
+        let mut thumbs: Vec<(Option<Submenu>, usize, &str)> = Vec::new();
+        let entry_item = |entry: &Entry, key: Option<Code>| match entry {
+            Entry::Text(copy) => copy_item(copy, key),
+            Entry::Shot(shot) => item(
+                format!("paste_shot:{}", shot.path),
+                &shot_name(&shot.path),
+                shot.at,
+                key,
+            ),
+        };
         // Numbers run down the copies first, then on to the dictations.
         let mut keys = KEYS.into_iter();
 
@@ -651,15 +689,21 @@ pub(crate) mod macos {
             false,
             None,
         ))?;
-        let (first, rest) = copies.split_at(copies.len().min(MENU_GROUP));
-        for copy in first {
-            menu.append(&copy_item(copy, keys.next()))?;
+        let (first, rest) = entries.split_at(entries.len().min(MENU_GROUP));
+        for entry in first {
+            if let Entry::Shot(shot) = entry {
+                thumbs.push((None, menu.items().len(), &shot.path));
+            }
+            menu.append(&entry_item(entry, keys.next()))?;
         }
         for (group, chunk) in rest.chunks(MENU_GROUP).enumerate() {
             let start = MENU_GROUP * (group + 1) + 1;
             let submenu = Submenu::new(format!("{start}–{}", start + chunk.len() - 1), true);
-            for copy in chunk {
-                submenu.append(&copy_item(copy, None))?;
+            for entry in chunk {
+                if let Entry::Shot(shot) = entry {
+                    thumbs.push((Some(submenu.clone()), submenu.items().len(), &shot.path));
+                }
+                submenu.append(&entry_item(entry, None))?;
             }
             menu.append(&submenu)?;
         }
@@ -691,6 +735,14 @@ pub(crate) mod macos {
         // SAFETY: muda hands out its live NSMenu, kept alive by `menu` for the
         // whole (blocking) popup; this runs on the main thread.
         let ns_menu = unsafe { &*(menu.ns_menu() as *const NSMenu) };
+        for (submenu, index, path) in thumbs {
+            let target = match &submenu {
+                // SAFETY: as above; the submenu lives in `thumbs` until here.
+                Some(sub) => unsafe { &*(sub.ns_menu() as *const NSMenu) },
+                None => ns_menu,
+            };
+            set_thumbnail(target, index, path);
+        }
         // A menu from an app in the background doesn't get the keyboard: the
         // number keys would type into the app in front. Handy steps forward
         // for the menu and gives focus back as it closes, before the paste.
@@ -705,6 +757,43 @@ pub(crate) mod macos {
             previous.activateWithOptions(NSApplicationActivationOptions::empty());
         }
         Ok(())
+    }
+
+    enum Entry<'a> {
+        Text(&'a Copied),
+        Shot(&'a crate::shelf::Shot),
+    }
+
+    impl Entry<'_> {
+        fn at(&self) -> i64 {
+            match self {
+                Entry::Text(copy) => copy.copied_at,
+                Entry::Shot(shot) => shot.at,
+            }
+        }
+    }
+
+    /// Shows a picture's row with a small thumbnail of it.
+    fn set_thumbnail(menu: &objc2_app_kit::NSMenu, index: usize, path: &str) {
+        use objc2::AllocAnyThread;
+        use objc2_app_kit::NSImage;
+        use objc2_foundation::{NSSize, NSString};
+        const HEIGHT: f64 = 28.0;
+        let Some(row) = menu.itemAtIndex(index as isize) else {
+            return;
+        };
+        let Some(image) =
+            NSImage::initWithContentsOfFile(NSImage::alloc(), &NSString::from_str(path))
+        else {
+            return;
+        };
+        let size = image.size();
+        if size.height <= 0.0 {
+            return;
+        }
+        let width = (HEIGHT * size.width / size.height).min(HEIGHT * 2.0);
+        image.setSize(NSSize::new(width, HEIGHT));
+        row.setImage(Some(&image));
     }
 
     /// Gets the key from the Keychain, creating it on first use. A new key
@@ -779,7 +868,12 @@ pub(crate) mod macos {
         let marked = types
             .iter()
             .any(|kind| SKIP_TYPES.contains(&kind.to_string().as_str()));
-        if marked {
+        // A copied file comes with its name as text; the shelf keeps the file.
+        if marked
+            || types
+                .iter()
+                .any(|kind| kind.to_string() == "public.file-url")
+        {
             return None;
         }
         pasteboard

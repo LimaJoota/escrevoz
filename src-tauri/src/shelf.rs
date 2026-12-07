@@ -89,6 +89,46 @@ fn shots() -> Vec<Shot> {
     SHOTS.lock().map(|s| s.clone()).unwrap_or_default()
 }
 
+/// The pictures for the clipboard history menu, newest first.
+pub(crate) fn recent_shots() -> Vec<Shot> {
+    shots()
+}
+
+/// An image Escrevoz saved from the clipboard, named by the time it came.
+pub(crate) fn is_saved_copy(path: &std::path::Path) -> bool {
+    path.file_stem()
+        .and_then(|stem| stem.to_str())
+        .is_some_and(|stem| !stem.is_empty() && stem.bytes().all(|b| b.is_ascii_digit()))
+        && path.components().any(|c| c.as_os_str() == "shelf")
+}
+
+/// Copies a picture picked in the clipboard history menu and pastes it.
+pub fn paste_shot(app: &AppHandle, path: String) {
+    if !shots().iter().any(|s| s.path == path) {
+        return;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            // The menu hands focus back to the app in front as it closes.
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            if let Err(err) = macos::copy(&app, path) {
+                log::error!("Failed to copy a picture from the menu: {err}");
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(
+                crate::settings::get_settings(&app).paste_delay_ms + 60,
+            ));
+            if let Err(err) = crate::clipboard::paste_clipboard(&app) {
+                log::error!("Failed to paste a picture from the menu: {err}");
+            }
+        });
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, path);
+}
+
 /// Reads the setting and, on macOS, starts watching for screenshots.
 pub fn start(app: &AppHandle) {
     ENABLED.store(
@@ -109,7 +149,7 @@ pub fn start(app: &AppHandle) {
 
 /// Adds new shots, removes the copies that fell off, and shows the strip.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn add(app: &AppHandle, new: Vec<std::path::PathBuf>) {
+fn add(app: &AppHandle, new: Vec<std::path::PathBuf>, show: bool) {
     let cache = macos_cache_dir(app);
     let dropped: Vec<Shot> = match SHOTS.lock() {
         Ok(mut shots) => new
@@ -135,7 +175,9 @@ fn add(app: &AppHandle, new: Vec<std::path::PathBuf>) {
             let _ = std::fs::remove_file(&shot.path);
         }
     }
-    show_current(app);
+    if show {
+        show_current(app);
+    }
 }
 
 fn macos_cache_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -273,12 +315,19 @@ mod macos {
                 .iter_mut()
                 .flat_map(Folder::new_screenshots)
                 .collect();
+            let mut files = Vec::new();
             if copied {
                 new.extend(save_copied_image(&app));
+                files.extend(copied_picture(&app));
             }
             if !new.is_empty() {
                 log::info!("Screenshot shelf: {} new", new.len());
-                add(&app, new);
+                add(&app, new, true);
+            }
+            // A picture copied in Finder joins the list without popping the strip.
+            if !files.is_empty() {
+                log::info!("Screenshot shelf: copied picture file");
+                add(&app, files, false);
             }
         }
     }
@@ -404,6 +453,42 @@ mod macos {
         Some(path)
     }
 
+    fn copied_picture(app: &AppHandle) -> Option<PathBuf> {
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.run_on_main_thread(move || {
+            let _ = tx.send(read_picture_file());
+        })
+        .ok()?;
+        rx.recv_timeout(Duration::from_secs(2)).ok().flatten()
+    }
+
+    /// The picture file on the clipboard, as Finder copies one.
+    /// shortcut: only the first file of a many-file copy, enough for a print.
+    fn read_picture_file() -> Option<PathBuf> {
+        let pasteboard = NSPasteboard::generalPasteboard();
+        let types = pasteboard.types()?;
+        if types
+            .iter()
+            .any(|t| SKIP_TYPES.contains(&t.to_string().as_str()))
+        {
+            return None;
+        }
+        let url = pasteboard.stringForType(&NSString::from_str("public.file-url"))?;
+        let path = objc2_foundation::NSURL::URLWithString(&url)?.path()?;
+        let path = PathBuf::from(path.to_string());
+        is_picture(&path).then_some(path)
+    }
+
+    pub(super) fn is_picture(path: &Path) -> bool {
+        matches!(
+            path.extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.to_ascii_lowercase())
+                .as_deref(),
+            Some("png" | "jpg" | "jpeg" | "heic" | "tiff")
+        )
+    }
+
     fn read_image() -> Option<(Vec<u8>, &'static str)> {
         let pasteboard = NSPasteboard::generalPasteboard();
         let types: Vec<String> = pasteboard.types()?.iter().map(|t| t.to_string()).collect();
@@ -498,6 +583,16 @@ mod tests {
             path: format!("/tmp/{n}.png"),
             at: n as i64,
         }
+    }
+
+    #[test]
+    fn only_images_saved_from_the_clipboard_count_as_saved_copies() {
+        use std::path::Path;
+        assert!(is_saved_copy(Path::new("/cache/shelf/1765099999123.png")));
+        assert!(!is_saved_copy(Path::new(
+            "/Users/me/Desktop/Captura de Tela.png"
+        )));
+        assert!(!is_saved_copy(Path::new("/Users/me/Desktop/2024.png")));
     }
 
     #[test]
