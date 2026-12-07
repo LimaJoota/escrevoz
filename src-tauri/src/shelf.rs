@@ -317,19 +317,12 @@ mod macos {
                 .iter_mut()
                 .flat_map(Folder::new_screenshots)
                 .collect();
-            let mut files = Vec::new();
             if copied {
                 new.extend(save_copied_image(&app));
-                files.extend(copied_picture(&app));
             }
             if !new.is_empty() {
                 log::info!("Screenshot shelf: {} new", new.len());
                 add(&app, new);
-            }
-            // A picture copied in Finder joins the list too.
-            if !files.is_empty() {
-                log::info!("Screenshot shelf: copied picture file");
-                add(&app, files);
             }
         }
     }
@@ -474,42 +467,9 @@ mod macos {
         Some(path)
     }
 
-    fn copied_picture(app: &AppHandle) -> Option<PathBuf> {
-        let (tx, rx) = std::sync::mpsc::channel();
-        app.run_on_main_thread(move || {
-            let _ = tx.send(read_picture_file());
-        })
-        .ok()?;
-        rx.recv_timeout(Duration::from_secs(2)).ok().flatten()
-    }
-
-    /// The picture file on the clipboard, as Finder copies one.
-    /// shortcut: only the first file of a many-file copy, enough for a print.
-    fn read_picture_file() -> Option<PathBuf> {
-        let pasteboard = NSPasteboard::generalPasteboard();
-        let types = pasteboard.types()?;
-        if types
-            .iter()
-            .any(|t| SKIP_TYPES.contains(&t.to_string().as_str()))
-        {
-            return None;
-        }
-        let url = pasteboard.stringForType(&NSString::from_str("public.file-url"))?;
-        let path = objc2_foundation::NSURL::URLWithString(&url)?.path()?;
-        let path = PathBuf::from(path.to_string());
-        is_picture(&path).then_some(path)
-    }
-
-    pub(super) fn is_picture(path: &Path) -> bool {
-        matches!(
-            path.extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.to_ascii_lowercase())
-                .as_deref(),
-            Some("png" | "jpg" | "jpeg" | "heic" | "tiff")
-        )
-    }
-
+    // Never ask the clipboard for a file's address: a screenshot dragged from
+    // macOS's floating thumbnail is on it as a promise, and asking stalls the
+    // drag until it is cancelled (0.10.8 broke dragging prints into chats).
     fn read_image() -> Option<(Vec<u8>, &'static str)> {
         let pasteboard = NSPasteboard::generalPasteboard();
         let types: Vec<String> = pasteboard.types()?.iter().map(|t| t.to_string()).collect();
