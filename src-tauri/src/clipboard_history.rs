@@ -735,13 +735,20 @@ pub(crate) mod macos {
         // SAFETY: muda hands out its live NSMenu, kept alive by `menu` for the
         // whole (blocking) popup; this runs on the main thread.
         let ns_menu = unsafe { &*(menu.ns_menu() as *const NSMenu) };
-        for (submenu, index, path) in thumbs {
-            let target = match &submenu {
-                // SAFETY: as above; the submenu lives in `thumbs` until here.
+        let mut rows = Vec::new();
+        let mut menus: Vec<&NSMenu> = vec![ns_menu];
+        for (submenu, index, path) in &thumbs {
+            let target = match submenu {
+                // SAFETY: as above; the submenu lives in `thumbs` for the popup.
                 Some(sub) => unsafe { &*(sub.ns_menu() as *const NSMenu) },
                 None => ns_menu,
             };
-            set_thumbnail(target, index, path);
+            if !menus.iter().any(|m| std::ptr::eq(*m, target)) {
+                menus.push(target);
+            }
+            if let Some(row) = set_thumbnail(target, *index, path) {
+                rows.push((row, path.to_string()));
+            }
         }
         // A menu from an app in the background doesn't get the keyboard: the
         // number keys would type into the app in front. Handy steps forward
@@ -752,6 +759,15 @@ pub(crate) mod macos {
             NSApplication::sharedApplication(mtm).activateIgnoringOtherApps(true);
         }
         let location = NSEvent::mouseLocation();
+        // Kept alive through the popup: a menu holds its delegate weakly.
+        let preview = MainThreadMarker::new()
+            .filter(|_| !rows.is_empty())
+            .map(|mtm| preview::Preview::new(mtm, rows, location));
+        if let Some(preview) = &preview {
+            for menu in &menus {
+                menu.setDelegate(Some(objc2::runtime::ProtocolObject::from_ref(&**preview)));
+            }
+        }
         ns_menu.popUpMenuPositioningItem_atLocation_inView(None, location, None);
         if let Some(previous) = previous {
             previous.activateWithOptions(NSApplicationActivationOptions::empty());
@@ -774,26 +790,157 @@ pub(crate) mod macos {
     }
 
     /// Shows a picture's row with a small thumbnail of it.
-    fn set_thumbnail(menu: &objc2_app_kit::NSMenu, index: usize, path: &str) {
+    fn set_thumbnail(
+        menu: &objc2_app_kit::NSMenu,
+        index: usize,
+        path: &str,
+    ) -> Option<objc2::rc::Retained<objc2_app_kit::NSMenuItem>> {
         use objc2::AllocAnyThread;
         use objc2_app_kit::NSImage;
         use objc2_foundation::{NSSize, NSString};
         const HEIGHT: f64 = 28.0;
-        let Some(row) = menu.itemAtIndex(index as isize) else {
-            return;
-        };
-        let Some(image) =
-            NSImage::initWithContentsOfFile(NSImage::alloc(), &NSString::from_str(path))
-        else {
-            return;
-        };
+        let row = menu.itemAtIndex(index as isize)?;
+        let image = NSImage::initWithContentsOfFile(NSImage::alloc(), &NSString::from_str(path))?;
         let size = image.size();
         if size.height <= 0.0 {
-            return;
+            return None;
         }
         let width = (HEIGHT * size.width / size.height).min(HEIGHT * 2.0);
         image.setSize(NSSize::new(width, HEIGHT));
         row.setImage(Some(&image));
+        Some(row)
+    }
+
+    /// A bigger picture beside the menu while a picture's row is highlighted,
+    /// by mouse or arrow keys.
+    mod preview {
+        use objc2::rc::Retained;
+        use objc2::runtime::{NSObject, NSObjectProtocol};
+        use objc2::{
+            define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadMarker, MainThreadOnly,
+        };
+        use objc2_app_kit::{
+            NSBackingStoreType, NSColor, NSImage, NSImageView, NSMenu, NSMenuDelegate, NSMenuItem,
+            NSPanel, NSWindowStyleMask,
+        };
+        use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
+        use std::cell::RefCell;
+
+        /// Longest side of the preview, in points.
+        const SIDE: f64 = 320.0;
+        /// Just above pop-up menus (`NSPopUpMenuWindowLevel` is 101).
+        const LEVEL: isize = 102;
+
+        pub struct Ivars {
+            rows: Vec<(Retained<NSMenuItem>, String)>,
+            /// Where the menu opened; the preview sits to its left.
+            anchor: NSPoint,
+            panel: RefCell<Option<Retained<NSPanel>>>,
+        }
+
+        define_class!(
+            // SAFETY: NSObject has no subclassing requirements; the ivars are
+            // only touched on the main thread.
+            #[unsafe(super(NSObject))]
+            #[name = "EscrevozPicturePreview"]
+            #[thread_kind = MainThreadOnly]
+            #[ivars = Ivars]
+            pub struct Preview;
+
+            unsafe impl NSObjectProtocol for Preview {}
+
+            unsafe impl NSMenuDelegate for Preview {
+                #[unsafe(method(menu:willHighlightItem:))]
+                fn will_highlight(&self, _menu: &NSMenu, item: Option<&NSMenuItem>) {
+                    self.show(item);
+                }
+
+                #[unsafe(method(menuDidClose:))]
+                fn did_close(&self, _menu: &NSMenu) {
+                    self.hide();
+                }
+            }
+        );
+
+        impl Preview {
+            pub fn new(
+                mtm: MainThreadMarker,
+                rows: Vec<(Retained<NSMenuItem>, String)>,
+                anchor: NSPoint,
+            ) -> Retained<Self> {
+                let this = Self::alloc(mtm).set_ivars(Ivars {
+                    rows,
+                    anchor,
+                    panel: RefCell::new(None),
+                });
+                unsafe { msg_send![super(this), init] }
+            }
+
+            fn show(&self, item: Option<&NSMenuItem>) {
+                let path = item.and_then(|item| {
+                    self.ivars()
+                        .rows
+                        .iter()
+                        .find(|(row, _)| std::ptr::eq(&**row, item))
+                        .map(|(_, path)| path.as_str())
+                });
+                let image = path.and_then(|path| {
+                    NSImage::initWithContentsOfFile(NSImage::alloc(), &NSString::from_str(path))
+                });
+                let Some(image) = image else {
+                    self.hide();
+                    return;
+                };
+                let size = image.size();
+                if size.width <= 0.0 || size.height <= 0.0 {
+                    self.hide();
+                    return;
+                }
+                let scale = (SIDE / size.width).min(SIDE / size.height).min(1.0);
+                let (width, height) = (size.width * scale, size.height * scale);
+                let anchor = self.ivars().anchor;
+                // shortcut: always left of the menu; a menu opened at the screen's
+                // left edge gets the preview clamped over it.
+                let frame = NSRect::new(
+                    NSPoint::new((anchor.x - width - 12.0).max(4.0), anchor.y - height),
+                    NSSize::new(width, height),
+                );
+                let mtm = self.mtm();
+                let panel = self
+                    .ivars()
+                    .panel
+                    .borrow_mut()
+                    .get_or_insert_with(|| make_panel(mtm))
+                    .clone();
+                let view = NSImageView::imageViewWithImage(&image, mtm);
+                panel.setContentView(Some(&view));
+                panel.setFrame_display(frame, true);
+                panel.orderFrontRegardless();
+            }
+
+            fn hide(&self) {
+                if let Some(panel) = self.ivars().panel.borrow().as_ref() {
+                    panel.orderOut(None);
+                }
+            }
+        }
+
+        fn make_panel(mtm: MainThreadMarker) -> Retained<NSPanel> {
+            let panel = NSPanel::initWithContentRect_styleMask_backing_defer(
+                NSPanel::alloc(mtm),
+                NSRect::ZERO,
+                NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel,
+                NSBackingStoreType::Buffered,
+                false,
+            );
+            panel.setLevel(LEVEL);
+            panel.setIgnoresMouseEvents(true);
+            panel.setHasShadow(true);
+            panel.setBackgroundColor(Some(&NSColor::whiteColor()));
+            // SAFETY: the panel is kept in the delegate, never released on close.
+            unsafe { panel.setReleasedWhenClosed(false) };
+            panel
+        }
     }
 
     /// Gets the key from the Keychain, creating it on first use. A new key
