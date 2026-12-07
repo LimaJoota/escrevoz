@@ -672,7 +672,7 @@
       },
       "screenshotShelf": {
         "label": "Faixa de Capturas",
-        "description": "Mostra cada captura de tela ou imagem copiada no topo da tela. Clique para copiar de novo ou arraste para um app."
+        "description": "Guarda as últimas capturas e imagens copiadas numa faixa que abre pelo atalho. Clique para copiar de novo ou arraste para um app."
       }
     },
     "postProcessing": {

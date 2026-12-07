@@ -672,7 +672,7 @@
       },
       "screenshotShelf": {
         "label": "Screenshot Strip",
-        "description": "Shows each new screenshot or copied image at the top of the screen. Click one to copy it again, or drag it into an app."
+        "description": "Keeps your recent screenshots and copied images in a strip its shortcut opens. Click one to copy it again, or drag it into an app."
       }
     },
     "postProcessing": {

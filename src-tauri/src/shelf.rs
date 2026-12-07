@@ -1,6 +1,6 @@
-//! Screenshot shelf: each new screenshot, or image copied to the clipboard,
-//! shows in a strip at the top of the screen for a few seconds, beside the ones
-//! before it. A click copies one again; dragging drops it into another app.
+//! Screenshot shelf: new screenshots and images copied to the clipboard are
+//! kept for a strip at the top of the screen, which its shortcut opens. A click
+//! copies one again; dragging drops it into another app.
 //!
 //! macOS marks its screenshots with `kMDItemIsScreenCapture`, so a worker looks
 //! in the screenshot folder for new files with that mark. Copied images are
@@ -149,7 +149,7 @@ pub fn start(app: &AppHandle) {
 
 /// Adds new shots, removes the copies that fell off, and shows the strip.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn add(app: &AppHandle, new: Vec<std::path::PathBuf>, show: bool) {
+fn add(app: &AppHandle, new: Vec<std::path::PathBuf>) {
     let cache = macos_cache_dir(app);
     let dropped: Vec<Shot> = match SHOTS.lock() {
         Ok(mut shots) => new
@@ -175,9 +175,9 @@ fn add(app: &AppHandle, new: Vec<std::path::PathBuf>, show: bool) {
             let _ = std::fs::remove_file(&shot.path);
         }
     }
-    if show {
-        show_current(app);
-    }
+    // Only refreshes an open strip: popping it up on every print hid macOS's own
+    // floating thumbnail and cluttered the screen. The shortcut opens it.
+    let _ = app.emit("shelf-updated", ());
 }
 
 fn macos_cache_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -276,6 +276,8 @@ mod macos {
     }
 
     const POLL: Duration = Duration::from_secs(1);
+    /// How long a new image may wait for the screenshot mark.
+    const MARK_WAIT: Duration = Duration::from_secs(10);
     const MARK: &CStr = c"com.apple.metadata:kMDItemIsScreenCapture";
     const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "heic", "tiff"];
     /// Strip geometry in points; matches `src/shelf/Shelf.css`.
@@ -322,12 +324,12 @@ mod macos {
             }
             if !new.is_empty() {
                 log::info!("Screenshot shelf: {} new", new.len());
-                add(&app, new, true);
+                add(&app, new);
             }
-            // A picture copied in Finder joins the list without popping the strip.
+            // A picture copied in Finder joins the list too.
             if !files.is_empty() {
                 log::info!("Screenshot shelf: copied picture file");
-                add(&app, files, false);
+                add(&app, files);
             }
         }
     }
@@ -387,6 +389,7 @@ mod macos {
         dir_seen: &mut SystemTime,
         since: &mut SystemTime,
     ) -> Vec<PathBuf> {
+        let before = *dir_seen;
         match std::fs::metadata(dir).and_then(|m| m.modified()) {
             Ok(modified) if modified > *dir_seen => *dir_seen = modified,
             _ => return Vec::new(),
@@ -394,14 +397,30 @@ mod macos {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return Vec::new();
         };
+        // macOS marks a screenshot a moment after writing it, and the mark doesn't
+        // touch the folder: a fresh image without it yet is read again next poll,
+        // or the newest print would wait for the one after it.
+        let mut waiting = false;
+        let fresh = SystemTime::now() - MARK_WAIT;
         let mut found: Vec<(SystemTime, PathBuf)> = entries
             .flatten()
             .filter_map(|entry| {
                 let path = entry.path();
                 let modified = entry.metadata().ok()?.modified().ok()?;
-                (modified > *since && is_screenshot(&path)).then_some((modified, path))
+                if modified <= *since || !is_image(&path) {
+                    return None;
+                }
+                if is_marked(&path) {
+                    Some((modified, path))
+                } else {
+                    waiting |= modified > fresh;
+                    None
+                }
             })
             .collect();
+        if waiting {
+            *dir_seen = before;
+        }
         found.sort();
         if let Some((latest, _)) = found.last() {
             *since = *latest;
@@ -409,7 +428,7 @@ mod macos {
         found.into_iter().map(|(_, path)| path).collect()
     }
 
-    fn is_screenshot(path: &Path) -> bool {
+    fn is_image(path: &Path) -> bool {
         let image = path
             .extension()
             .and_then(|e| e.to_str())
@@ -417,21 +436,23 @@ mod macos {
         let hidden = path
             .file_name()
             .is_some_and(|n| n.as_bytes().starts_with(b"."));
+        image && !hidden
+    }
+
+    fn is_marked(path: &Path) -> bool {
         let Ok(c_path) = CString::new(path.as_os_str().as_bytes()) else {
             return false;
         };
-        image
-            && !hidden
-            && unsafe {
-                libc::getxattr(
-                    c_path.as_ptr(),
-                    MARK.as_ptr(),
-                    std::ptr::null_mut(),
-                    0,
-                    0,
-                    0,
-                ) >= 0
-            }
+        unsafe {
+            libc::getxattr(
+                c_path.as_ptr(),
+                MARK.as_ptr(),
+                std::ptr::null_mut(),
+                0,
+                0,
+                0,
+            ) >= 0
+        }
     }
 
     /// Saves an image the user just copied, if that's what the copy was.
@@ -654,18 +675,29 @@ mod tests {
         for file in [&shot, &plain, &movie] {
             std::fs::write(file, b"x").unwrap();
         }
-        for file in [&shot, &movie] {
+        let mark = |file: &std::path::Path| {
             let status = std::process::Command::new("xattr")
                 .args(["-w", "com.apple.metadata:kMDItemIsScreenCapture", "1"])
                 .arg(file)
                 .status()
                 .unwrap();
             assert!(status.success());
-        }
+        };
+        mark(&shot);
+        mark(&movie);
         let found = macos::new_screenshots(&dir, &mut dir_seen, &mut since);
         assert_eq!(found, vec![shot.clone()]);
-        // Nothing new: the folder isn't listed again.
         assert!(macos::new_screenshots(&dir, &mut dir_seen, &mut since).is_empty());
+        // macOS marks a print after writing it: it's still found once marked.
+        std::thread::sleep(Duration::from_millis(20));
+        let late = dir.join("Captura de Tela 2.png");
+        std::fs::write(&late, b"x").unwrap();
+        assert!(macos::new_screenshots(&dir, &mut dir_seen, &mut since).is_empty());
+        mark(&late);
+        assert_eq!(
+            macos::new_screenshots(&dir, &mut dir_seen, &mut since),
+            vec![late.clone()]
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
